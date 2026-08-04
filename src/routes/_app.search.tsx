@@ -10,7 +10,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MEDICINES, inr, type Medicine } from "@/lib/mock-data";
 
 export const Route = createFileRoute("/_app/search")({
-  validateSearch: (s: Record<string, unknown>) => ({ q: typeof s.q === "string" ? s.q : undefined }),
+  validateSearch: (s: Record<string, unknown>) => ({
+    q: typeof s["q"] === "string" ? (s["q"] as string) : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Medicine Search — MedWise AI" },
@@ -40,7 +42,7 @@ function SearchPage() {
   const { q } = Route.useSearch();
   const [query, setQuery] = useState(q ?? "");
   const [loading, setLoading] = useState(false);
-  const [selected, setSelected] = useState<Medicine | null>(MEDICINES[0]);
+  const [selected, setSelected] = useState<Medicine | null>(MEDICINES[0] ?? null);
 
   const results = useMemo(() => {
     if (!query.trim()) return [];
