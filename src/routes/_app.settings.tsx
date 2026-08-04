@@ -47,7 +47,7 @@ function SettingsPage() {
               </div>
               <Switch
                 id={t.id}
-                checked={state[t.id]}
+                checked={state[t.id] ?? false}
                 onCheckedChange={(v) => {
                   setState((p) => ({ ...p, [t.id]: v }));
                   toast.success(`${t.label} ${v ? "enabled" : "disabled"}.`);
