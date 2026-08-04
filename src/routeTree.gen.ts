@@ -17,6 +17,7 @@ import { Route as AppCompareRouteImport } from './routes/_app.compare'
 import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
 import { Route as AppGenericsRouteImport } from './routes/_app.generics'
 import { Route as AppPharmaciesRouteImport } from './routes/_app.pharmacies'
+import { Route as AppProfileRouteImport } from './routes/_app.profile'
 import { Route as AppRemindersRouteImport } from './routes/_app.reminders'
 import { Route as AppScannerRouteImport } from './routes/_app.scanner'
 import { Route as AppSearchRouteImport } from './routes/_app.search'
@@ -60,6 +61,11 @@ const AppPharmaciesRoute = AppPharmaciesRouteImport.update({
   path: '/pharmacies',
   getParentRoute: () => AppRoute,
 } as any)
+const AppProfileRoute = AppProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppRemindersRoute = AppRemindersRouteImport.update({
   id: '/reminders',
   path: '/reminders',
@@ -84,6 +90,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AppDashboardRoute
   '/generics': typeof AppGenericsRoute
   '/pharmacies': typeof AppPharmaciesRoute
+  '/profile': typeof AppProfileRoute
   '/reminders': typeof AppRemindersRoute
   '/scanner': typeof AppScannerRoute
   '/search': typeof AppSearchRoute
@@ -96,6 +103,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AppDashboardRoute
   '/generics': typeof AppGenericsRoute
   '/pharmacies': typeof AppPharmaciesRoute
+  '/profile': typeof AppProfileRoute
   '/reminders': typeof AppRemindersRoute
   '/scanner': typeof AppScannerRoute
   '/search': typeof AppSearchRoute
@@ -110,6 +118,7 @@ export interface FileRoutesById {
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/generics': typeof AppGenericsRoute
   '/_app/pharmacies': typeof AppPharmaciesRoute
+  '/_app/profile': typeof AppProfileRoute
   '/_app/reminders': typeof AppRemindersRoute
   '/_app/scanner': typeof AppScannerRoute
   '/_app/search': typeof AppSearchRoute
@@ -124,6 +133,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/generics'
     | '/pharmacies'
+    | '/profile'
     | '/reminders'
     | '/scanner'
     | '/search'
@@ -136,6 +146,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/generics'
     | '/pharmacies'
+    | '/profile'
     | '/reminders'
     | '/scanner'
     | '/search'
@@ -149,6 +160,7 @@ export interface FileRouteTypes {
     | '/_app/dashboard'
     | '/_app/generics'
     | '/_app/pharmacies'
+    | '/_app/profile'
     | '/_app/reminders'
     | '/_app/scanner'
     | '/_app/search'
@@ -218,6 +230,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPharmaciesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/profile': {
+      id: '/_app/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AppProfileRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/reminders': {
       id: '/_app/reminders'
       path: '/reminders'
@@ -248,6 +267,7 @@ interface AppRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
   AppGenericsRoute: typeof AppGenericsRoute
   AppPharmaciesRoute: typeof AppPharmaciesRoute
+  AppProfileRoute: typeof AppProfileRoute
   AppRemindersRoute: typeof AppRemindersRoute
   AppScannerRoute: typeof AppScannerRoute
   AppSearchRoute: typeof AppSearchRoute
@@ -259,6 +279,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppGenericsRoute: AppGenericsRoute,
   AppPharmaciesRoute: AppPharmaciesRoute,
+  AppProfileRoute: AppProfileRoute,
   AppRemindersRoute: AppRemindersRoute,
   AppScannerRoute: AppScannerRoute,
   AppSearchRoute: AppSearchRoute,
