@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AppCompareRouteImport } from './routes/_app.compare'
 import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
 import { Route as AppGenericsRouteImport } from './routes/_app.generics'
+import { Route as AppPharmaciesRouteImport } from './routes/_app.pharmacies'
 import { Route as AppScannerRouteImport } from './routes/_app.scanner'
 import { Route as AppSearchRouteImport } from './routes/_app.search'
 
@@ -47,6 +48,11 @@ const AppGenericsRoute = AppGenericsRouteImport.update({
   path: '/generics',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPharmaciesRoute = AppPharmaciesRouteImport.update({
+  id: '/pharmacies',
+  path: '/pharmacies',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppScannerRoute = AppScannerRouteImport.update({
   id: '/scanner',
   path: '/scanner',
@@ -64,6 +70,7 @@ export interface FileRoutesByFullPath {
   '/compare': typeof AppCompareRoute
   '/dashboard': typeof AppDashboardRoute
   '/generics': typeof AppGenericsRoute
+  '/pharmacies': typeof AppPharmaciesRoute
   '/scanner': typeof AppScannerRoute
   '/search': typeof AppSearchRoute
 }
@@ -73,6 +80,7 @@ export interface FileRoutesByTo {
   '/compare': typeof AppCompareRoute
   '/dashboard': typeof AppDashboardRoute
   '/generics': typeof AppGenericsRoute
+  '/pharmacies': typeof AppPharmaciesRoute
   '/scanner': typeof AppScannerRoute
   '/search': typeof AppSearchRoute
 }
@@ -84,6 +92,7 @@ export interface FileRoutesById {
   '/_app/compare': typeof AppCompareRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/generics': typeof AppGenericsRoute
+  '/_app/pharmacies': typeof AppPharmaciesRoute
   '/_app/scanner': typeof AppScannerRoute
   '/_app/search': typeof AppSearchRoute
 }
@@ -95,6 +104,7 @@ export interface FileRouteTypes {
     | '/compare'
     | '/dashboard'
     | '/generics'
+    | '/pharmacies'
     | '/scanner'
     | '/search'
   fileRoutesByTo: FileRoutesByTo
@@ -104,6 +114,7 @@ export interface FileRouteTypes {
     | '/compare'
     | '/dashboard'
     | '/generics'
+    | '/pharmacies'
     | '/scanner'
     | '/search'
   id:
@@ -114,6 +125,7 @@ export interface FileRouteTypes {
     | '/_app/compare'
     | '/_app/dashboard'
     | '/_app/generics'
+    | '/_app/pharmacies'
     | '/_app/scanner'
     | '/_app/search'
   fileRoutesById: FileRoutesById
@@ -168,6 +180,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppGenericsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/pharmacies': {
+      id: '/_app/pharmacies'
+      path: '/pharmacies'
+      fullPath: '/pharmacies'
+      preLoaderRoute: typeof AppPharmaciesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/scanner': {
       id: '/_app/scanner'
       path: '/scanner'
@@ -189,6 +208,7 @@ interface AppRouteChildren {
   AppCompareRoute: typeof AppCompareRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppGenericsRoute: typeof AppGenericsRoute
+  AppPharmaciesRoute: typeof AppPharmaciesRoute
   AppScannerRoute: typeof AppScannerRoute
   AppSearchRoute: typeof AppSearchRoute
 }
@@ -197,6 +217,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCompareRoute: AppCompareRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppGenericsRoute: AppGenericsRoute,
+  AppPharmaciesRoute: AppPharmaciesRoute,
   AppScannerRoute: AppScannerRoute,
   AppSearchRoute: AppSearchRoute,
 }
