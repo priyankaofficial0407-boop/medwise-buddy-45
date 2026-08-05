@@ -151,12 +151,42 @@
   --sidebar-accent-foreground: oklch(0.92 0.01 248);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.62 0.17 262);
+  --chart-1: oklch(0.7 0.13 200);
+  --chart-2: oklch(0.76 0.15 162);
+  --chart-3: oklch(0.72 0.1 182);
+  --chart-4: oklch(0.82 0.14 75);
+  --chart-5: oklch(0.72 0.14 300);
   --gradient-soft: linear-gradient(160deg, oklch(0.25 0.04 262), oklch(0.24 0.04 200));
 }
 
 @layer base {
   * {
     border-color: var(--color-border);
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body,
+  body * {
+    transition:
+      background-color 200ms ease,
+      border-color 200ms ease,
+      color 200ms ease,
+      fill 200ms ease,
+      stroke 200ms ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    body,
+    body * {
+      transition: none;
+    }
   }
 
   body {
@@ -187,4 +217,37 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2xl);
   box-shadow: var(--shadow-soft);
+}
+
+/* Leaflet map theming */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: var(--color-muted);
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--color-popover);
+  color: var(--color-popover-foreground);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lift);
+}
+
+.leaflet-popup-content {
+  margin: 0.85rem 0.9rem;
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+  color: var(--color-muted-foreground);
+}
+
+.leaflet-bar a,
+.leaflet-control-attribution {
+  background: var(--color-card);
+  color: var(--color-foreground);
+  border-color: var(--color-border);
+}
+
+.leaflet-bar a:hover {
+  background: var(--color-accent);
 }
