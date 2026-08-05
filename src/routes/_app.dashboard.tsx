@@ -73,7 +73,7 @@ function Dashboard() {
         description="Here's how your medicine spending is trending this month."
         action={
           <Button asChild className="rounded-xl bg-brand-gradient">
-            <Link to="/search">New search</Link>
+            <Link to="/search" search={{ q: undefined }}>New search</Link>
           </Button>
         }
       />
@@ -196,7 +196,7 @@ function Dashboard() {
       <section className="card-surface p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold">Recent Searches</h2>
-          <Link to="/search" className="text-sm font-semibold text-primary hover:underline">View All</Link>
+          <Link to="/search" search={{ q: undefined }} className="text-sm font-semibold text-primary hover:underline">View All</Link>
         </div>
         <ul className="mt-4 divide-y divide-border">
           {loading

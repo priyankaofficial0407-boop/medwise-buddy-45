@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/lib/auth";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const NOTIFICATIONS = [
   { icon: TrendingDown, tone: "text-success", title: "Price drop: Augmentin 625", body: "Now ₹191.85 on PharmEasy (-14%)", time: "10 min ago" },
@@ -49,6 +50,7 @@ export function TopBar({ onLogout }: { onLogout: () => void }) {
       </form>
 
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        <ThemeToggle />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="relative rounded-xl">

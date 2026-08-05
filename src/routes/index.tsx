@@ -25,6 +25,7 @@ import {
 
 import heroArt from "@/assets/hero-medwise.png";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -136,6 +137,7 @@ function Landing() {
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-2">
+            <ThemeToggle />
             <Button asChild variant="ghost" className="hidden rounded-xl sm:inline-flex">
               <Link to="/auth">Login</Link>
             </Button>
