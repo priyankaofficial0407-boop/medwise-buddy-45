@@ -181,14 +181,40 @@ export const RECENT_SEARCHES = [
   { name: "Glycomet 500", time: "3 days ago", saved: 23 },
 ];
 
-export const PHARMACIES = [
-  { id: 1, name: "Apollo Pharmacy — Koramangala", distance: 0.6, hours: "Open · Closes 11:00 PM", rating: 4.6, address: "80 Feet Rd, 4th Block", open: true, x: 32, y: 38 },
-  { id: 2, name: "MedPlus — HSR Layout", distance: 1.4, hours: "Open 24 hours", rating: 4.4, address: "27th Main, Sector 2", open: true, x: 58, y: 24 },
-  { id: 3, name: "Wellness Forever", distance: 2.1, hours: "Open · Closes 10:30 PM", rating: 4.2, address: "Sarjapur Main Road", open: true, x: 46, y: 62 },
-  { id: 4, name: "Sri Sai Medicals", distance: 2.8, hours: "Closed · Opens 8:00 AM", rating: 4.0, address: "BTM 2nd Stage", open: false, x: 72, y: 55 },
-  { id: 5, name: "Trust Chemists & Druggists", distance: 3.5, hours: "Open · Closes 9:00 PM", rating: 4.5, address: "Jayanagar 4th Block", open: true, x: 20, y: 70 },
-  { id: 6, name: "Frank Ross Pharmacy", distance: 4.7, hours: "Open · Closes 10:00 PM", rating: 4.1, address: "Indiranagar 100ft Rd", open: true, x: 66, y: 78 },
+export const DEFAULT_CENTER = { lat: 13.2437, lng: 77.7091, label: "Devanahalli, Chikkaballapura, Karnataka" };
+
+export type Pharmacy = {
+  id: number;
+  name: string;
+  lat: number;
+  lng: number;
+  hours: string;
+  rating: number;
+  address: string;
+  open: boolean;
+};
+
+export const PHARMACIES: Pharmacy[] = [
+  { id: 1, name: "Apollo Pharmacy Devanahalli", lat: 13.2462, lng: 77.7118, hours: "Open · Closes 11:00 PM", rating: 4.6, address: "NH-44 Service Rd, Devanahalli Town", open: true },
+  { id: 2, name: "MedPlus Devanahalli Bus Stand", lat: 13.2391, lng: 77.7062, hours: "Open 24 hours", rating: 4.4, address: "Opp. KSRTC Bus Stand, Devanahalli", open: true },
+  { id: 3, name: "Wellness Forever Bagalur Road", lat: 13.2205, lng: 77.6884, hours: "Open · Closes 10:30 PM", rating: 4.2, address: "Bagalur Main Road, Devanahalli", open: true },
+  { id: 4, name: "Sri Sai Medicals Vijayapura", lat: 13.2846, lng: 77.7702, hours: "Closed · Opens 8:00 AM", rating: 4.0, address: "Vijayapura Circle, Devanahalli Taluk", open: false },
+  { id: 5, name: "MedPlus Chikkaballapura Road", lat: 13.2951, lng: 77.7215, hours: "Open · Closes 9:30 PM", rating: 4.5, address: "NH-44, Towards Chikkaballapura", open: true },
+  { id: 6, name: "Trust Chemists Budigere Cross", lat: 13.1729, lng: 77.7343, hours: "Open · Closes 10:00 PM", rating: 4.1, address: "Budigere Cross, Old Madras Road", open: true },
+  { id: 7, name: "Jan Aushadhi Kendra Vishwanathapura", lat: 13.2618, lng: 77.6742, hours: "Open · Closes 8:00 PM", rating: 4.3, address: "Vishwanathapura, Devanahalli", open: true },
+  { id: 8, name: "Apollo Pharmacy KIAL Road", lat: 13.2098, lng: 77.7208, hours: "Open 24 hours", rating: 4.7, address: "Airport Road, Near Trumpet Interchange", open: true },
 ];
+
+/** Great-circle distance in km. */
+export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const R = 6371;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+  const s =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
+}
 
 export const TESTIMONIALS = [
   { name: "Ananya Sharma", city: "Bengaluru", quote: "I saved ₹1,240 last month on my mother's diabetes medicines just by switching to the generic MedWise suggested.", initials: "AS" },
