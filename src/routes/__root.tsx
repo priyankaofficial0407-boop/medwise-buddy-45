@@ -12,7 +12,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "../lib/auth";
-import { ThemeProvider, THEME_INIT_SCRIPT } from "../lib/theme";
+import { ThemeProvider, THEME_INIT_SCRIPT, useTheme } from "../lib/theme";
 import { Toaster } from "../components/ui/sonner";
 
 
@@ -138,6 +138,11 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function AppToaster() {
+  const { theme } = useTheme();
+  return <Toaster position="top-right" richColors closeButton theme={theme} />;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
@@ -147,7 +152,7 @@ function RootComponent() {
       <AuthProvider>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
-        <Toaster position="top-right" richColors closeButton />
+        <AppToaster />
       </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
