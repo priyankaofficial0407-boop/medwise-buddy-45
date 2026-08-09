@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   PiggyBank,
   MapPin,
@@ -25,8 +25,16 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SPENDING, RECENT_SEARCHES, inr } from "@/lib/mock-data";
 import { useAuth } from "@/lib/auth";
+import { supabase } from "@/lib/supabase";
+import {
+  dashboardQuery,
+  inr,
+  profileQuery,
+  remindersQuery,
+  searchHistoryQuery,
+  nearbyPharmaciesQuery,
+} from "@/lib/api";
 
 export const Route = createFileRoute("/_app/dashboard")({
   head: () => ({
@@ -42,13 +50,6 @@ export const Route = createFileRoute("/_app/dashboard")({
   component: Dashboard,
 });
 
-const STATS = [
-  { label: "Total Savings This Month", value: "₹1,720", sub: "+18% vs June", icon: PiggyBank, tone: "success" },
-  { label: "Nearby Pharmacies Within 5km", value: "6", sub: "Closest 0.6 km away", icon: MapPin, tone: "primary" },
-  { label: "Medicines Tracked", value: "8", sub: "3 with active alerts", icon: Pill, tone: "teal" },
-  { label: "Price Comparisons", value: "42", sub: "This month", icon: Scale, tone: "warning" },
-] as const;
-
 const toneClass: Record<string, string> = {
   success: "bg-success-soft text-success",
   primary: "bg-accent text-primary",
@@ -58,19 +59,63 @@ const toneClass: Record<string, string> = {
 
 function Dashboard() {
   const { user } = useAuth();
-  const [loading, setLoading] = useState(true);
-  const [taken, setTaken] = useState(false);
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    const t = setTimeout(() => setLoading(false), 900);
-    return () => clearTimeout(t);
-  }, []);
+  const { data: profile } = useQuery(profileQuery(user?.id));
+  const { data: stats, isLoading, error } = useQuery(dashboardQuery(user?.id));
+  const { data: history = [], isLoading: historyLoading } = useQuery(searchHistoryQuery(user?.id));
+  const { data: reminders = [] } = useQuery(remindersQuery(user?.id));
+  const { data: pharmacies = [] } = useQuery(nearbyPharmaciesQuery(13.2437, 77.7091));
+
+  const nextDose = reminders.find((r) => !r.is_taken_today) ?? null;
+  const within5km = pharmacies.filter((p) => p.distance_km <= 5).length;
+  const closest = pharmacies[0];
+
+  const cards = [
+    {
+      label: "Potential Savings On Tracked Medicines",
+      value: inr(stats?.savings ?? 0),
+      sub: `${stats?.trackedCount ?? 0} medicines tracked`,
+      icon: PiggyBank,
+      tone: "success",
+    },
+    {
+      label: "Nearby Pharmacies Within 5km",
+      value: String(within5km),
+      sub: closest ? `Closest ${closest.distance_km.toFixed(1)} km away` : "Locating…",
+      icon: MapPin,
+      tone: "primary",
+    },
+    {
+      label: "Medicines Tracked",
+      value: String(stats?.trackedCount ?? 0),
+      sub: `${stats?.alertCount ?? 0} with active alerts`,
+      icon: Pill,
+      tone: "teal",
+    },
+    {
+      label: "Price Comparisons",
+      value: String(stats?.comparisons ?? 0),
+      sub: "All time",
+      icon: Scale,
+      tone: "warning",
+    },
+  ] as const;
+
+  if (error) {
+    return (
+      <div className="mx-auto max-w-3xl card-surface p-8 text-center">
+        <p className="font-semibold">We couldn't load your dashboard.</p>
+        <p className="mt-1 text-sm text-muted-foreground">{(error as Error).message}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
-        title={`Hello, ${user?.name.split(" ")[0] ?? "there"} 👋`}
-        description="Here's how your medicine spending is trending this month."
+        title={`Hello, ${(profile?.full_name ?? user?.email?.split("@")[0] ?? "there").split(" ")[0]} 👋`}
+        description="Here's how your medicine spending is trending."
         action={
           <Button asChild className="rounded-xl bg-brand-gradient">
             <Link to="/search" search={{ q: undefined }}>New search</Link>
@@ -78,10 +123,9 @@ function Dashboard() {
         }
       />
 
-      {/* Stat cards */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {STATS.map((s) =>
-          loading ? (
+        {cards.map((s) =>
+          isLoading ? (
             <Skeleton key={s.label} className="h-32 rounded-2xl" />
           ) : (
             <div key={s.label} className="card-surface p-5 transition-shadow hover:shadow-lift">
@@ -100,12 +144,11 @@ function Dashboard() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        {/* Chart */}
         <section className="card-surface p-5 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <h2 className="text-lg font-bold">Spending Overview</h2>
-              <p className="text-xs text-muted-foreground">Spent vs saved over the last 6 months</p>
+              <p className="text-xs text-muted-foreground">Market price vs cheapest option for your tracked medicines</p>
             </div>
             <div className="flex items-center gap-4 text-xs font-medium">
               <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-chart-1" /> Spent</span>
@@ -113,12 +156,24 @@ function Dashboard() {
             </div>
           </div>
 
-          {loading ? (
+          {isLoading ? (
             <Skeleton className="mt-6 h-64 rounded-xl" />
+          ) : (stats?.spending.length ?? 0) === 0 ? (
+            <div className="mt-6 grid h-64 place-items-center rounded-xl border border-dashed border-border text-center">
+              <div className="px-6">
+                <p className="text-sm font-semibold">No spending data yet</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Track a few medicines to see how your spending trends over time.
+                </p>
+                <Button asChild variant="outline" size="sm" className="mt-4 rounded-xl">
+                  <Link to="/search" search={{ q: undefined }}>Find medicines</Link>
+                </Button>
+              </div>
+            </div>
           ) : (
             <div className="mt-6 h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={SPENDING} margin={{ left: -18, right: 6, top: 6 }}>
+                <AreaChart data={stats?.spending ?? []} margin={{ left: -18, right: 6, top: 6 }}>
                   <defs>
                     <linearGradient id="spent" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.35} />
@@ -151,15 +206,14 @@ function Dashboard() {
         </section>
 
         <div className="space-y-6">
-          {/* AI recommendation */}
           <section className="card-surface overflow-hidden">
             <div className="bg-brand-gradient p-5 text-primary-foreground">
               <Badge className="rounded-full border-transparent bg-primary-foreground/15 text-primary-foreground">
                 <Sparkles className="mr-1.5 size-3.5" /> AI Recommendation
               </Badge>
               <p className="mt-3 text-sm leading-relaxed">
-                You buy <strong>Augmentin 625 Duo</strong> monthly. <strong>Amoxiclav 625</strong> has the identical
-                salt composition at <strong>₹96.50</strong> — saving you <strong>₹126.90</strong> per strip.
+                Many branded medicines have a generic twin with the identical salt composition at a fraction of
+                the price. Check your tracked medicines for cheaper equivalents.
               </p>
             </div>
             <div className="p-4">
@@ -169,47 +223,71 @@ function Dashboard() {
             </div>
           </section>
 
-          {/* Reminder widget */}
           <section className="card-surface p-5">
             <div className="flex items-center gap-2">
               <Clock className="size-4 text-warning" />
               <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">Next dose due</h2>
             </div>
-            <p className="mt-3 text-lg font-extrabold">Pan 40 · 1 tablet</p>
-            <p className="text-sm text-muted-foreground">Today at 8:00 PM · before dinner</p>
-            <Button
-              className="mt-4 w-full rounded-xl"
-              variant={taken ? "outline" : "default"}
-              disabled={taken}
-              onClick={() => {
-                setTaken(true);
-                toast.success("Dose marked as taken.");
-              }}
-            >
-              {taken ? <><Check className="size-4" /> Taken</> : "Mark as Taken"}
-            </Button>
+            {nextDose ? (
+              <>
+                <p className="mt-3 text-lg font-extrabold">
+                  {nextDose.medicines?.name ?? "Medicine"} · {nextDose.dose ?? "1 dose"}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Today at {nextDose.time_of_day?.slice(0, 5) ?? "—"} · {nextDose.frequency ?? "as prescribed"}
+                </p>
+                <Button
+                  className="mt-4 w-full rounded-xl"
+                  onClick={async () => {
+                    const { error: err } = await supabase
+                      .from("medicine_reminders")
+                      .update({ is_taken_today: true })
+                      .eq("id", nextDose.id);
+                    if (err) return toast.error(err.message);
+                    queryClient.invalidateQueries({ queryKey: ["reminders"] });
+                    toast.success("Dose marked as taken.");
+                  }}
+                >
+                  Mark as Taken
+                </Button>
+              </>
+            ) : (
+              <>
+                <p className="mt-3 text-lg font-extrabold flex items-center gap-2">
+                  <Check className="size-5 text-success" /> All done for today
+                </p>
+                <Button asChild variant="outline" className="mt-4 w-full rounded-xl">
+                  <Link to="/reminders">Manage reminders</Link>
+                </Button>
+              </>
+            )}
           </section>
         </div>
       </div>
 
-      {/* Recent searches */}
       <section className="card-surface p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold">Recent Searches</h2>
           <Link to="/search" search={{ q: undefined }} className="text-sm font-semibold text-primary hover:underline">View All</Link>
         </div>
         <ul className="mt-4 divide-y divide-border">
-          {loading
-            ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="my-2 h-12 rounded-xl" />)
-            : RECENT_SEARCHES.map((r) => (
-                <li key={r.name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold">{r.name}</p>
-                    <p className="text-xs text-muted-foreground">{r.time}</p>
-                  </div>
-                  <Badge className="shrink-0 rounded-full bg-success-soft text-success">Saved {inr(r.saved)}</Badge>
-                </li>
-              ))}
+          {historyLoading ? (
+            Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="my-2 h-12 rounded-xl" />)
+          ) : history.length === 0 ? (
+            <li className="py-6 text-center text-sm text-muted-foreground">No searches yet.</li>
+          ) : (
+            history.map((r) => (
+              <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{r.medicines?.name ?? "Medicine"}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {new Date(r.searched_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                  </p>
+                </div>
+                <Badge variant="secondary" className="shrink-0 rounded-full">Compared</Badge>
+              </li>
+            ))
+          )}
         </ul>
       </section>
     </div>
