@@ -31,23 +31,65 @@ const PERKS = [
 ];
 
 function AuthPage() {
-  const { login } = useAuth();
+  const { signIn, signUp, signInWithGoogle, resetPassword, user, ready } = useAuth();
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [loginEmail, setLoginEmail] = useState("ananya.sharma@gmail.com");
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
   const [signupName, setSignupName] = useState("");
   const [signupEmail, setSignupEmail] = useState("");
+  const [signupPassword, setSignupPassword] = useState("");
 
-  const submit = (mode: "login" | "signup") => (e: React.FormEvent) => {
+  useEffect(() => {
+    if (ready && user) navigate({ to: "/dashboard" });
+  }, [ready, user, navigate]);
+
+  const submit = (mode: "login" | "signup") => async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setTimeout(() => {
-      login(mode === "login" ? loginEmail : signupEmail, mode === "signup" ? signupName : undefined);
-      toast.success(mode === "login" ? "Welcome back to MedWise AI" : "Account created — welcome aboard!");
-      navigate({ to: "/dashboard" });
-    }, 700);
+    try {
+      if (mode === "login") {
+        await signIn(loginEmail, loginPassword);
+        toast.success("Welcome back to MedWise AI");
+        navigate({ to: "/dashboard" });
+      } else {
+        const { needsConfirmation } = await signUp(signupEmail, signupPassword, signupName);
+        if (needsConfirmation) {
+          toast.success("Check your email to confirm your account.");
+        } else {
+          toast.success("Account created — welcome aboard!");
+          navigate({ to: "/dashboard" });
+        }
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setLoading(false);
+    }
   };
+
+  const handleGoogle = async () => {
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Google sign-in failed.");
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (!loginEmail) {
+      toast.error("Enter your email first.");
+      return;
+    }
+    try {
+      await resetPassword(loginEmail);
+      toast.success("Password reset link sent to your email.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not send reset link.");
+    }
+  };
+
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
