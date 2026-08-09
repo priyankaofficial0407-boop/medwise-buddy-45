@@ -146,7 +146,7 @@ function ProfilePage() {
             ) : (
               history.map((h) => (
                 <li key={h.id} className="rounded-xl border border-border px-3 py-2.5 text-sm font-medium">
-                  <span className="truncate">{h.medicines?.name ?? h.query ?? "Medicine"}</span>
+                  <span className="truncate">{h.medicines?.name ?? "Medicine"}</span>
                 </li>
               ))
             )}
