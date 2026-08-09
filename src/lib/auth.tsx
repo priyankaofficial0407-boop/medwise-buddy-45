@@ -1,83 +1,76 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { Session, User } from "@supabase/supabase-js";
 
-export type User = {
-  name: string;
-  email: string;
-  phone: string;
-  membership: string;
-  initials: string;
-};
-
-const DEFAULT_USER: User = {
-  name: "Ananya Sharma",
-  email: "ananya.sharma@gmail.com",
-  phone: "+91 98450 21134",
-  membership: "Premium User",
-  initials: "AS",
-};
-
-const KEY = "medwise.user";
+import { supabase } from "@/lib/supabase";
+import { lovable } from "@/integrations/lovable/index";
 
 type AuthValue = {
   user: User | null;
+  session: Session | null;
   ready: boolean;
-  login: (email?: string, name?: string) => void;
-  logout: () => void;
-  update: (patch: Partial<User>) => void;
+  signIn: (email: string, password: string) => Promise<void>;
+  signUp: (email: string, password: string, fullName: string) => Promise<{ needsConfirmation: boolean }>;
+  signInWithGoogle: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
+  signOut: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) setUser(JSON.parse(raw) as User);
-    } catch {
-      /* ignore */
-    }
-    setReady(true);
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
+      setSession(next);
+      setReady(true);
+    });
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setReady(true);
+    });
+    return () => sub.subscription.unsubscribe();
   }, []);
 
   const value = useMemo<AuthValue>(
     () => ({
-      user,
+      user: session?.user ?? null,
+      session,
       ready,
-      login: (email, name) => {
-        const next: User = {
-          ...DEFAULT_USER,
-          ...(email ? { email } : {}),
-          ...(name
-            ? {
-                name,
-                initials: name
-                  .split(" ")
-                  .map((p) => p[0])
-                  .join("")
-                  .slice(0, 2)
-                  .toUpperCase(),
-              }
-            : {}),
-        };
-        localStorage.setItem(KEY, JSON.stringify(next));
-        setUser(next);
+      signIn: async (email, password) => {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw new Error(error.message);
       },
-      logout: () => {
-        localStorage.removeItem(KEY);
-        setUser(null);
+      signUp: async (email, password, fullName) => {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: window.location.origin,
+            data: { full_name: fullName },
+          },
+        });
+        if (error) throw new Error(error.message);
+        return { needsConfirmation: !data.session };
       },
-      update: (patch) =>
-        setUser((prev) => {
-          if (!prev) return prev;
-          const next = { ...prev, ...patch };
-          localStorage.setItem(KEY, JSON.stringify(next));
-          return next;
-        }),
+      signInWithGoogle: async () => {
+        const result = await lovable.auth.signInWithOAuth("google", {
+          redirect_uri: window.location.origin,
+        });
+        if (result.error) throw new Error(String(result.error));
+      },
+      resetPassword: async (email) => {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (error) throw new Error(error.message);
+      },
+      signOut: async () => {
+        await supabase.auth.signOut();
+      },
     }),
-    [user, ready],
+    [session, ready],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

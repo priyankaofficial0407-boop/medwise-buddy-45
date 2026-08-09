@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pill, Search as SearchIcon, IndianRupee } from "lucide-react";
 import { toast } from "sonner";
 
@@ -8,8 +9,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/lib/auth";
+import { supabase } from "@/lib/supabase";
+import {
+  dashboardQuery,
+  inr,
+  profileQuery,
+  searchHistoryQuery,
+  trackedMedicinesQuery,
+} from "@/lib/api";
 
 export const Route = createFileRoute("/_app/profile")({
   head: () => ({
@@ -25,41 +35,68 @@ export const Route = createFileRoute("/_app/profile")({
   component: ProfilePage,
 });
 
-const SAVED = ["Dolo 650", "Pan 40", "Augmentin 625 Duo", "Glycomet 500"];
-const HISTORY = ["Azithromycin 500", "Crocin Advance", "Montek LC", "Shelcal 500"];
-
 function ProfilePage() {
   const { user } = useAuth();
-  const [name, setName] = useState(user?.name ?? "");
-  const [email, setEmail] = useState(user?.email ?? "");
-  const [phone, setPhone] = useState("+91 98765 43210");
+  const queryClient = useQueryClient();
+  const { data: profile, isLoading } = useQuery(profileQuery(user?.id));
+  const { data: tracked = [] } = useQuery(trackedMedicinesQuery(user?.id));
+  const { data: history = [] } = useQuery(searchHistoryQuery(user?.id));
+  const { data: stats } = useQuery(dashboardQuery(user?.id));
+
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (profile) {
+      setName(profile.full_name ?? "");
+      setPhone(profile.phone ?? "");
+    }
+  }, [profile]);
+
+  const email = user?.email ?? "";
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setSaving(true);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ full_name: name, phone })
+      .eq("id", user.id);
+    setSaving(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    queryClient.invalidateQueries({ queryKey: ["profile"] });
+    toast.success("Profile updated.");
+  };
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader title="My Profile" description="Your account details and medicine activity." />
 
-      <section className="card-surface grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 p-6">
-        <Avatar className="size-16 shrink-0">
-          <AvatarFallback className="bg-brand-gradient text-lg font-bold text-primary-foreground">
-            {(name || "U").slice(0, 1).toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
-        <div className="min-w-0">
-          <h2 className="truncate text-xl font-bold">{name || "MedWise user"}</h2>
-          <p className="truncate text-sm text-muted-foreground">{email}</p>
-          <Badge className="mt-2 rounded-full bg-success-soft text-success">
-            <IndianRupee className="mr-1 size-3" /> ₹4,280 saved so far
-          </Badge>
-        </div>
-      </section>
+      {isLoading ? (
+        <Skeleton className="h-28 rounded-2xl" />
+      ) : (
+        <section className="card-surface grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 p-6">
+          <Avatar className="size-16 shrink-0">
+            <AvatarFallback className="bg-brand-gradient text-lg font-bold text-primary-foreground">
+              {(name || email || "U").slice(0, 1).toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <h2 className="truncate text-xl font-bold">{name || "MedWise user"}</h2>
+            <p className="truncate text-sm text-muted-foreground">{email}</p>
+            <Badge className="mt-2 rounded-full bg-success-soft text-success">
+              <IndianRupee className="mr-1 size-3" /> {inr(stats?.savings ?? 0)} potential savings
+            </Badge>
+          </div>
+        </section>
+      )}
 
-      <form
-        className="card-surface space-y-4 p-6"
-        onSubmit={(e) => {
-          e.preventDefault();
-          toast.success("Profile updated.");
-        }}
-      >
+      <form className="card-surface space-y-4 p-6" onSubmit={save}>
         <h3 className="text-lg font-bold">Personal details</h3>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
@@ -68,37 +105,51 @@ function ProfilePage() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="p-email">Email</Label>
-            <Input id="p-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-xl" />
+            <Input id="p-email" type="email" value={email} readOnly disabled className="rounded-xl" />
           </div>
           <div className="space-y-2">
             <Label htmlFor="p-phone">Phone</Label>
             <Input id="p-phone" value={phone} onChange={(e) => setPhone(e.target.value)} className="rounded-xl" />
           </div>
         </div>
-        <Button type="submit" className="rounded-xl bg-brand-gradient">Save changes</Button>
+        <Button type="submit" disabled={saving} className="rounded-xl bg-brand-gradient">
+          {saving ? "Saving…" : "Save changes"}
+        </Button>
       </form>
 
       <div className="grid gap-6 md:grid-cols-2">
         <section className="card-surface p-6">
           <h3 className="flex items-center gap-2 text-lg font-bold"><Pill className="size-4 text-primary" /> Saved medicines</h3>
           <ul className="mt-4 space-y-2">
-            {SAVED.map((m) => (
-              <li key={m} className="flex items-center justify-between rounded-xl border border-border px-3 py-2.5 text-sm font-medium">
-                <span className="truncate">{m}</span>
-                <Badge variant="secondary" className="shrink-0 rounded-full">Tracked</Badge>
+            {tracked.length === 0 ? (
+              <li className="rounded-xl border border-dashed border-border px-3 py-6 text-center text-sm text-muted-foreground">
+                No tracked medicines yet.
               </li>
-            ))}
+            ) : (
+              tracked.map((t) => (
+                <li key={t.id} className="flex items-center justify-between rounded-xl border border-border px-3 py-2.5 text-sm font-medium">
+                  <span className="truncate">{t.medicines?.name ?? "Medicine"}</span>
+                  <Badge variant="secondary" className="shrink-0 rounded-full">Tracked</Badge>
+                </li>
+              ))
+            )}
           </ul>
         </section>
 
         <section className="card-surface p-6">
           <h3 className="flex items-center gap-2 text-lg font-bold"><SearchIcon className="size-4 text-primary" /> Recent searches</h3>
           <ul className="mt-4 space-y-2">
-            {HISTORY.map((m) => (
-              <li key={m} className="rounded-xl border border-border px-3 py-2.5 text-sm font-medium">
-                <span className="truncate">{m}</span>
+            {history.length === 0 ? (
+              <li className="rounded-xl border border-dashed border-border px-3 py-6 text-center text-sm text-muted-foreground">
+                No searches yet.
               </li>
-            ))}
+            ) : (
+              history.map((h) => (
+                <li key={h.id} className="rounded-xl border border-border px-3 py-2.5 text-sm font-medium">
+                  <span className="truncate">{h.medicines?.name ?? "Medicine"}</span>
+                </li>
+              ))
+            )}
           </ul>
         </section>
       </div>

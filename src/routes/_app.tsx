@@ -1,6 +1,7 @@
 import { Outlet, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { AppSidebar } from "@/components/app-sidebar";
 import { MobileNav } from "@/components/mobile-nav";
@@ -23,13 +24,15 @@ export const Route = createFileRoute("/_app")({
 });
 
 function AppLayout() {
-  const { user, ready, logout } = useAuth();
+  const { user, ready, signOut } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
     if (ready && !user) navigate({ to: "/auth" });
   }, [ready, user, navigate]);
+
 
   if (!ready || !user) {
     return (
@@ -65,9 +68,11 @@ function AppLayout() {
             <AlertDialogCancel className="rounded-xl">Cancel</AlertDialogCancel>
             <AlertDialogAction
               className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                logout();
-                navigate({ to: "/" });
+              onClick={async () => {
+                await queryClient.cancelQueries();
+                queryClient.clear();
+                await signOut();
+                navigate({ to: "/", replace: true });
                 toast.success("You've been logged out successfully.");
               }}
             >
