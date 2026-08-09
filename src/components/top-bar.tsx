@@ -73,25 +73,42 @@ export function TopBar({ onLogout }: { onLogout: () => void }) {
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="relative rounded-xl">
               <Bell className="size-5" />
-              <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-destructive" />
+              {unread > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-destructive" />}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-80 rounded-2xl p-2">
             <DropdownMenuLabel className="flex items-center justify-between">
               Notifications
-              <Badge variant="secondary" className="rounded-full">3 new</Badge>
+              <Badge variant="secondary" className="rounded-full">{unread} new</Badge>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {NOTIFICATIONS.map((n) => (
-              <DropdownMenuItem key={n.title} className="items-start gap-3 rounded-xl py-2.5">
-                <n.icon className={`mt-0.5 size-4 shrink-0 ${n.tone}`} />
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">{n.title}</span>
-                  <span className="block text-xs text-muted-foreground">{n.body}</span>
-                  <span className="mt-0.5 block text-[11px] text-muted-foreground">{n.time}</span>
-                </span>
-              </DropdownMenuItem>
-            ))}
+            {notifications.length === 0 ? (
+              <p className="px-3 py-6 text-center text-xs text-muted-foreground">You're all caught up.</p>
+            ) : (
+              notifications.map((n) => {
+                const meta = TYPE_ICON[n.type] ?? TYPE_ICON["ai_suggestion"]!;
+                const Icon = meta.icon;
+                return (
+                  <DropdownMenuItem
+                    key={n.id}
+                    className="items-start gap-3 rounded-xl py-2.5"
+                    onSelect={async () => {
+                      if (n.is_read) return;
+                      await supabase.from("notifications").update({ is_read: true }).eq("id", n.id);
+                      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+                    }}
+                  >
+                    <Icon className={`mt-0.5 size-4 shrink-0 ${meta.tone}`} />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold">{n.message}</span>
+                      <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                        {new Date(n.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                      </span>
+                    </span>
+                  </DropdownMenuItem>
+                );
+              })
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
 
@@ -100,14 +117,15 @@ export function TopBar({ onLogout }: { onLogout: () => void }) {
             <button className="flex items-center gap-2 rounded-xl p-1 transition-colors hover:bg-accent">
               <Avatar className="size-8">
                 <AvatarFallback className="bg-brand-gradient text-xs font-bold text-primary-foreground">
-                  {user?.initials ?? "MW"}
+                  {initialsOf(displayName)}
                 </AvatarFallback>
               </Avatar>
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56 rounded-2xl">
             <DropdownMenuLabel className="min-w-0">
-              <span className="block truncate text-sm font-semibold">{user?.name}</span>
+              <span className="block truncate text-sm font-semibold">{displayName}</span>
+
               <span className="block truncate text-xs font-normal text-muted-foreground">{user?.email}</span>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
