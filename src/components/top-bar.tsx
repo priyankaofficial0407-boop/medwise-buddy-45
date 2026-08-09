@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Bell, Search, User, Settings, LogOut, TrendingDown, BellRing, Sparkles } from "lucide-react";
 import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Input } from "@/components/ui/input";
@@ -17,17 +18,34 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/lib/auth";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { notificationsQuery, profileQuery } from "@/lib/api";
+import { supabase } from "@/lib/supabase";
 
-const NOTIFICATIONS = [
-  { icon: TrendingDown, tone: "text-success", title: "Price drop: Augmentin 625", body: "Now ₹191.85 on PharmEasy (-14%)", time: "10 min ago" },
-  { icon: BellRing, tone: "text-warning", title: "Dose reminder", body: "Pan 40 · 1 tablet at 8:00 AM", time: "1 hr ago" },
-  { icon: Sparkles, tone: "text-primary", title: "New generic match", body: "Amoxiclav 625 saves you ₹126 per strip", time: "Yesterday" },
-];
+const TYPE_ICON: Record<string, { icon: typeof TrendingDown; tone: string }> = {
+  price_drop: { icon: TrendingDown, tone: "text-success" },
+  reminder: { icon: BellRing, tone: "text-warning" },
+  ai_suggestion: { icon: Sparkles, tone: "text-primary" },
+};
+
+function initialsOf(name: string) {
+  return name
+    .split(" ")
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
 
 export function TopBar({ onLogout }: { onLogout: () => void }) {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
+  const { data: profile } = useQuery(profileQuery(user?.id));
+  const { data: notifications = [] } = useQuery(notificationsQuery(user?.id));
+  const unread = notifications.filter((n) => !n.is_read).length;
+  const displayName = profile?.full_name ?? user?.email?.split("@")[0] ?? "MedWise user";
+
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-card/85 px-4 backdrop-blur">
