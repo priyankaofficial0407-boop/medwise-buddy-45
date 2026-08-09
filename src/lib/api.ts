@@ -48,7 +48,7 @@ export const allMedicinesQuery = () =>
 export const medicineQuery = (id: string | undefined) =>
   queryOptions({
     queryKey: ["medicine", id],
-    queryFn: async () =>
+    queryFn: async (): Promise<Medicine | null> =>
       unwrap(await supabase.from("medicines").select("*").eq("id", id!).maybeSingle()),
     enabled: Boolean(id),
   });
@@ -143,7 +143,7 @@ export const nearbyPharmaciesQuery = (lat: number, lng: number) =>
 export const profileQuery = (userId: string | undefined) =>
   queryOptions({
     queryKey: ["profile", userId],
-    queryFn: async () =>
+    queryFn: async (): Promise<Profile | null> =>
       unwrap(await supabase.from("profiles").select("*").eq("id", userId!).maybeSingle()),
     enabled: Boolean(userId),
   });
