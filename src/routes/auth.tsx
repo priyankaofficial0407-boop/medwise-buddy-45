@@ -1,5 +1,5 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Eye, EyeOff, ShieldPlus, Lock, Sparkles, PiggyBank, ScanLine } from "lucide-react";
 import { toast } from "sonner";
 
@@ -158,12 +158,12 @@ function AuthPage() {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <Label htmlFor="login-password">Password</Label>
-                      <button type="button" className="text-xs font-medium text-primary hover:underline" onClick={() => toast.info("Password reset link sent to your email.")}>
+                      <button type="button" className="text-xs font-medium text-primary hover:underline" onClick={handleForgotPassword}>
                         Forgot Password?
                       </button>
                     </div>
                     <div className="relative">
-                      <Input id="login-password" type={showPassword ? "text" : "password"} required defaultValue="medwise123" className="h-11 rounded-xl pr-10" />
+                      <Input id="login-password" type={showPassword ? "text" : "password"} required value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} className="h-11 rounded-xl pr-10" />
                       <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
                         {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                       </button>
@@ -191,7 +191,7 @@ function AuthPage() {
                   <div className="space-y-2">
                     <Label htmlFor="signup-password">Password</Label>
                     <div className="relative">
-                      <Input id="signup-password" type={showPassword ? "text" : "password"} required placeholder="At least 8 characters" className="h-11 rounded-xl pr-10" />
+                      <Input id="signup-password" type={showPassword ? "text" : "password"} required minLength={8} placeholder="At least 8 characters" value={signupPassword} onChange={(e) => setSignupPassword(e.target.value)} className="h-11 rounded-xl pr-10" />
                       <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
                         {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                       </button>
@@ -210,8 +210,8 @@ function AuthPage() {
               <Separator className="flex-1" />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <Button variant="outline" className="h-11 rounded-xl" onClick={() => toast.info("Google sign-in is not enabled in this demo.")}>
+            <div className="grid gap-3">
+              <Button variant="outline" className="h-11 rounded-xl" onClick={handleGoogle}>
                 <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
                   <path fill="#EA4335" d="M12 10.2v3.9h5.5a4.7 4.7 0 0 1-2 3.1l3.2 2.5c1.9-1.7 3-4.3 3-7.3 0-.7-.1-1.4-.2-2z" />
                   <path fill="#34A853" d="M12 22c2.7 0 5-.9 6.7-2.4l-3.2-2.5c-.9.6-2 1-3.5 1-2.7 0-5-1.8-5.8-4.3l-3.3 2.6A10 10 0 0 0 12 22z" />
@@ -220,12 +220,7 @@ function AuthPage() {
                 </svg>
                 Google
               </Button>
-              <Button variant="outline" className="h-11 rounded-xl" onClick={() => toast.info("Apple sign-in is not enabled in this demo.")}>
-                <svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden>
-                  <path d="M16.4 12.8c0-2.2 1.8-3.3 1.9-3.4-1-1.5-2.6-1.7-3.2-1.7-1.4-.1-2.7.8-3.4.8s-1.8-.8-2.9-.8c-1.5 0-2.9.9-3.7 2.2-1.6 2.7-.4 6.8 1.1 9 .8 1.1 1.7 2.3 2.8 2.2 1.1 0 1.5-.7 2.9-.7s1.7.7 2.9.7c1.2 0 1.9-1.1 2.7-2.2.8-1.2 1.2-2.4 1.2-2.5-.1 0-2.3-.9-2.3-3.6M14.2 5.3c.6-.7 1-1.7.9-2.7-.9 0-2 .6-2.6 1.3-.6.6-1.1 1.7-.9 2.6 1 .1 2-.5 2.6-1.2" />
-                </svg>
-                Apple
-              </Button>
+              
             </div>
 
             <p className="mt-6 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">

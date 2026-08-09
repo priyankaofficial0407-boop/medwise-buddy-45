@@ -23,13 +23,15 @@ export const Route = createFileRoute("/_app")({
 });
 
 function AppLayout() {
-  const { user, ready, logout } = useAuth();
+  const { user, ready, signOut } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
     if (ready && !user) navigate({ to: "/auth" });
   }, [ready, user, navigate]);
+
 
   if (!ready || !user) {
     return (
