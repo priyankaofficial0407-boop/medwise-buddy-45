@@ -243,7 +243,10 @@ function Dashboard() {
                       .from("medicine_reminders")
                       .update({ is_taken_today: true })
                       .eq("id", nextDose.id);
-                    if (err) return toast.error(err.message);
+                    if (err) {
+                      toast.error(err.message);
+                      return;
+                    }
                     queryClient.invalidateQueries({ queryKey: ["reminders"] });
                     toast.success("Dose marked as taken.");
                   }}
