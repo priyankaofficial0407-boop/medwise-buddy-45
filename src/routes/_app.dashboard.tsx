@@ -19,14 +19,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { toast } from "sonner";
-
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/empty-state";
+import { StatCardsSkeleton, ChartSkeleton, ListSkeleton } from "@/components/skeletons";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
+import { notify, notifyError } from "@/lib/notify";
 import {
   dashboardQuery,
   inr,
@@ -102,11 +102,15 @@ function Dashboard() {
     },
   ] as const;
 
+  const { refetch } = useQuery(dashboardQuery(user?.id));
+
   if (error) {
     return (
       <div className="mx-auto max-w-3xl card-surface p-8 text-center">
         <p className="font-semibold">We couldn't load your dashboard.</p>
-        <p className="mt-1 text-sm text-muted-foreground">{(error as Error).message}</p>
+        <Button variant="outline" size="sm" className="mt-4 rounded-xl" onClick={() => refetch()}>
+          Try again
+        </Button>
       </div>
     );
   }
@@ -123,11 +127,11 @@ function Dashboard() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map((s) =>
-          isLoading ? (
-            <Skeleton key={s.label} className="h-32 rounded-2xl" />
-          ) : (
+      {isLoading ? (
+        <StatCardsSkeleton count={4} />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {cards.map((s) => (
             <div key={s.label} className="card-surface p-5 transition-shadow hover:shadow-lift">
               <div className="flex items-start justify-between gap-3">
                 <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${toneClass[s.tone]}`}>
@@ -139,9 +143,9 @@ function Dashboard() {
               <p className="mt-1 text-xs font-medium text-muted-foreground">{s.label}</p>
               <p className="mt-2 text-xs text-success">{s.sub}</p>
             </div>
-          ),
-        )}
-      </div>
+          ))}
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="card-surface p-5 lg:col-span-2">
@@ -157,19 +161,16 @@ function Dashboard() {
           </div>
 
           {isLoading ? (
-            <Skeleton className="mt-6 h-64 rounded-xl" />
+            <ChartSkeleton className="mt-6 border-0 p-0" />
           ) : (stats?.spending.length ?? 0) === 0 ? (
-            <div className="mt-6 grid h-64 place-items-center rounded-xl border border-dashed border-border text-center">
-              <div className="px-6">
-                <p className="text-sm font-semibold">No spending data yet</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Track a few medicines to see how your spending trends over time.
-                </p>
-                <Button asChild variant="outline" size="sm" className="mt-4 rounded-xl">
-                  <Link to="/search" search={{ q: undefined }}>Find medicines</Link>
-                </Button>
-              </div>
-            </div>
+            <EmptyState
+              icon={Pill}
+              title="No medicines tracked yet"
+              description="Track a few medicines to see how your spending trends over time."
+              actionLabel="Search Medicine"
+              onAction={() => navigate({ to: "/search", search: { q: undefined } })}
+              className="mt-6"
+            />
           ) : (
             <div className="mt-6 h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -244,11 +245,11 @@ function Dashboard() {
                       .update({ is_taken_today: true })
                       .eq("id", nextDose.id);
                     if (err) {
-                      toast.error(err.message);
+                      notifyError(err);
                       return;
                     }
                     queryClient.invalidateQueries({ queryKey: ["reminders"] });
-                    toast.success("Dose marked as taken.");
+                    notify.success("Dose marked as taken.");
                   }}
                 >
                   Mark as Taken
@@ -273,12 +274,20 @@ function Dashboard() {
           <h2 className="text-lg font-bold">Recent Searches</h2>
           <Link to="/search" search={{ q: undefined }} className="text-sm font-semibold text-primary hover:underline">View All</Link>
         </div>
+        {historyLoading ? (
+          <ListSkeleton rows={4} className="mt-4" />
+        ) : history.length === 0 ? (
+          <EmptyState
+            icon={Clock}
+            title="No searches yet"
+            description="Search for a medicine to compare prices and see it here."
+            actionLabel="Search Medicine"
+            onAction={() => navigate({ to: "/search", search: { q: undefined } })}
+            className="mt-4"
+          />
+        ) : (
         <ul className="mt-4 divide-y divide-border">
-          {historyLoading ? (
-            Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="my-2 h-12 rounded-xl" />)
-          ) : history.length === 0 ? (
-            <li className="py-6 text-center text-sm text-muted-foreground">No searches yet.</li>
-          ) : (
+          {
             history.map((r) => (
               <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3">
                 <div className="min-w-0">
@@ -290,8 +299,9 @@ function Dashboard() {
                 <Badge variant="secondary" className="shrink-0 rounded-full">Compared</Badge>
               </li>
             ))
-          )}
+          }
         </ul>
+        )}
       </section>
     </div>
   );
