@@ -1,11 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Scale, Star, AlertTriangle } from "lucide-react";
+import { Scale, AlertTriangle, AlertCircle, PackageX } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TableSkeleton } from "@/components/skeletons";
+import { EmptyState } from "@/components/empty-state";
 import {
   Select,
   SelectContent,
@@ -21,7 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { MEDICINES, inr } from "@/lib/mock-data";
+import { allMedicinesQuery, latestPricesQuery, inr } from "@/lib/api";
 
 export const Route = createFileRoute("/_app/compare")({
   head: () => ({
@@ -38,58 +40,67 @@ export const Route = createFileRoute("/_app/compare")({
 });
 
 function ComparePage() {
-  const [id, setId] = useState(MEDICINES[0]!.id);
-  const [loading, setLoading] = useState(false);
-  const [compared, setCompared] = useState(true);
+  const { data: medicines = [], isLoading: medicinesLoading } = useQuery(allMedicinesQuery());
+  const [id, setId] = useState<string | undefined>(undefined);
 
-  const medicine = MEDICINES.find((m) => m.id === id)!;
-  const rows = medicine.prices
-    .map((p) => ({ ...p, total: p.price + p.deliveryFee }))
-    .sort((a, b) => a.total - b.total);
-  const lowest = rows[0]!.total;
+  const activeId = id ?? medicines[0]?.id;
+  const medicine = medicines.find((m) => m.id === activeId);
 
-  const runCompare = () => {
-    setCompared(false);
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      setCompared(true);
-    }, 900);
-  };
+  const {
+    data: prices = [],
+    isLoading: pricesLoading,
+    isError: pricesError,
+    refetch,
+  } = useQuery(latestPricesQuery(activeId));
+
+  const rows = [...prices].sort((a, b) => Number(a.price) - Number(b.price));
+  const lowest = rows[0] ? Number(rows[0].price) : 0;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <PageHeader title="Price Comparison" description="Total cost includes delivery fees so you see what you actually pay." />
+      <PageHeader title="Price Comparison" description="See live pharmacy pricing side-by-side to find the best deal." />
 
       <div className="card-surface grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <Select value={id} onValueChange={setId}>
+        <Select value={activeId ?? ""} onValueChange={setId} disabled={medicinesLoading || medicines.length === 0}>
           <SelectTrigger className="h-12 rounded-xl">
             <SelectValue placeholder="Select a medicine" />
           </SelectTrigger>
           <SelectContent className="rounded-xl">
-            {MEDICINES.map((m) => (
+            {medicines.map((m) => (
               <SelectItem key={m.id} value={m.id}>
                 {m.name} — {m.composition}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
-        <Button onClick={runCompare} className="h-12 rounded-xl bg-brand-gradient px-6">
-          <Scale className="size-4" /> Compare
+        <Button className="h-12 rounded-xl bg-brand-gradient px-6" disabled>
+          <Scale className="size-4" /> Comparing
         </Button>
       </div>
 
       <section className="card-surface overflow-hidden">
         <div className="border-b border-border p-5">
-          <h2 className="text-lg font-bold">{medicine.name}</h2>
-          <p className="text-xs text-muted-foreground">{medicine.composition} · {medicine.form}</p>
+          <h2 className="text-lg font-bold">{medicine?.name ?? "Select a medicine"}</h2>
+          <p className="text-xs text-muted-foreground">
+            {medicine ? `${medicine.composition ?? ""} · ${medicine.form ?? ""}` : "Pick a medicine above to compare prices."}
+          </p>
         </div>
 
-        {loading || !compared ? (
-          <div className="space-y-3 p-5">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-14 rounded-xl" />
-            ))}
+        {medicinesLoading || pricesLoading ? (
+          <div className="p-5">
+            <TableSkeleton rows={4} cols={4} />
+          </div>
+        ) : pricesError ? (
+          <div className="p-5">
+            <ErrorBlock onRetry={() => refetch()} />
+          </div>
+        ) : !medicine || rows.length === 0 ? (
+          <div className="p-5">
+            <EmptyState
+              icon={PackageX}
+              title="No price data available"
+              description="We don't have live pricing for this medicine yet."
+            />
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -98,32 +109,27 @@ function ComparePage() {
                 <TableRow className="hover:bg-transparent">
                   <TableHead>Pharmacy</TableHead>
                   <TableHead className="text-right">Price</TableHead>
-                  <TableHead>Delivery Time</TableHead>
-                  <TableHead>Rating</TableHead>
-                  <TableHead className="text-right">Total Cost</TableHead>
+                  <TableHead>Delivery</TableHead>
+                  <TableHead>Stock</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rows.map((r) => {
-                  const isLowest = r.total === lowest;
+                  const price = Number(r.price);
+                  const isLowest = price === lowest;
                   return (
-                    <TableRow key={r.pharmacy} className={isLowest ? "bg-success-soft/50 hover:bg-success-soft/60" : ""}>
+                    <TableRow key={r.id} className={isLowest ? "bg-success-soft/50 hover:bg-success-soft/60" : ""}>
                       <TableCell className="font-semibold">
                         <span className="flex flex-wrap items-center gap-2">
-                          {r.pharmacy}
+                          {r.pharmacies?.name ?? "Pharmacy"}
                           {isLowest && <Badge className="rounded-full bg-success text-success-foreground">Lowest</Badge>}
                         </span>
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">{inr(r.price)}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{r.delivery}</TableCell>
-                      <TableCell>
-                        <span className="flex items-center gap-1 text-sm">
-                          <Star className="size-3.5 fill-warning text-warning" /> {r.rating}
-                        </span>
-                      </TableCell>
                       <TableCell className={`text-right font-bold tabular-nums ${isLowest ? "text-success" : ""}`}>
-                        {inr(r.total)}
+                        {inr(price)}
                       </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{r.delivery_time ?? "—"}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{r.stock_status ?? "—"}</TableCell>
                     </TableRow>
                   );
                 })}
@@ -137,6 +143,19 @@ function ComparePage() {
           Prices may vary. Please check before purchasing.
         </p>
       </section>
+    </div>
+  );
+}
+
+function ErrorBlock({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-destructive/40 bg-destructive/5 p-6 text-center">
+      <AlertCircle className="size-6 text-destructive" />
+      <p className="text-sm font-semibold">Something went wrong.</p>
+      <p className="text-xs text-muted-foreground">We couldn't load this data. Please try again.</p>
+      <Button size="sm" variant="outline" className="mt-2 rounded-xl" onClick={onRetry}>
+        Retry
+      </Button>
     </div>
   );
 }

@@ -20,6 +20,8 @@ import { useAuth } from "@/lib/auth";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { notificationsQuery, profileQuery } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
+import { EmptyState } from "@/components/empty-state";
+import { notifyError } from "@/lib/notify";
 
 const TYPE_ICON: Record<string, { icon: typeof TrendingDown; tone: string }> = {
   price_drop: { icon: TrendingDown, tone: "text-success" },
@@ -83,7 +85,7 @@ export function TopBar({ onLogout }: { onLogout: () => void }) {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             {notifications.length === 0 ? (
-              <p className="px-3 py-6 text-center text-xs text-muted-foreground">You're all caught up.</p>
+              <EmptyState icon={Bell} title="You're all caught up!" className="border-0 p-6" />
             ) : (
               notifications.map((n) => {
                 const meta = TYPE_ICON[n.type] ?? TYPE_ICON["ai_suggestion"]!;
@@ -94,7 +96,11 @@ export function TopBar({ onLogout }: { onLogout: () => void }) {
                     className="items-start gap-3 rounded-xl py-2.5"
                     onSelect={async () => {
                       if (n.is_read) return;
-                      await supabase.from("notifications").update({ is_read: true }).eq("id", n.id);
+                      const { error } = await supabase.from("notifications").update({ is_read: true }).eq("id", n.id);
+                      if (error) {
+                        notifyError(error);
+                        return;
+                      }
                       queryClient.invalidateQueries({ queryKey: ["notifications"] });
                     }}
                   >
