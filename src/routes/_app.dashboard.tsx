@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   PiggyBank,
@@ -60,9 +60,10 @@ const toneClass: Record<string, string> = {
 function Dashboard() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const { data: profile } = useQuery(profileQuery(user?.id));
-  const { data: stats, isLoading, error } = useQuery(dashboardQuery(user?.id));
+  const { data: stats, isLoading, error, refetch } = useQuery(dashboardQuery(user?.id));
   const { data: history = [], isLoading: historyLoading } = useQuery(searchHistoryQuery(user?.id));
   const { data: reminders = [] } = useQuery(remindersQuery(user?.id));
   const { data: pharmacies = [] } = useQuery(nearbyPharmaciesQuery(13.2437, 77.7091));
@@ -101,8 +102,6 @@ function Dashboard() {
       tone: "warning",
     },
   ] as const;
-
-  const { refetch } = useQuery(dashboardQuery(user?.id));
 
   if (error) {
     return (

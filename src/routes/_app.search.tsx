@@ -48,23 +48,19 @@ export const Route = createFileRoute("/_app/search")({
   component: SearchPage,
 });
 
-const stockIcon = {
-  "in_stock": PackageCheck,
-  "low_stock": PackageMinus,
-  "out_of_stock": PackageX,
-} as const;
+function stockMeta(status: string | null | undefined) {
+  const s = (status ?? "").toLowerCase();
+  if (s.includes("out")) return { label: "Out of Stock", tone: "text-destructive", Icon: PackageX };
+  if (s.includes("low")) return { label: "Low Stock", tone: "text-warning", Icon: PackageMinus };
+  return { label: "In Stock", tone: "text-success", Icon: PackageCheck };
+}
 
-const stockTone = {
-  "in_stock": "text-success",
-  "low_stock": "text-warning",
-  "out_of_stock": "text-destructive",
-} as const;
-
-const stockLabel = {
-  "in_stock": "In Stock",
-  "low_stock": "Low Stock",
-  "out_of_stock": "Out of Stock",
-} as const;
+function splitList(value: string | null | undefined) {
+  return (value ?? "")
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+}
 
 function SearchPage() {
   const { q } = Route.useSearch();
@@ -112,7 +108,7 @@ function SearchPage() {
   }, [user, selected]);
 
   const cheapest = prices.length
-    ? Math.min(...prices.filter((p) => p.stock_status !== "out_of_stock").map((p) => Number(p.price)))
+    ? Math.min(...prices.filter((p) => !stockMeta(p.stock_status).label.includes("Out")).map((p) => Number(p.price)))
     : 0;
 
   return (
@@ -172,21 +168,16 @@ function SearchPage() {
                 <h2 className="truncate text-2xl font-extrabold tracking-tight">{selected.name}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">{selected.composition}</p>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
-                {selected.mrp != null && (
-                  <Badge variant="secondary" className="rounded-full">MRP {inr(Number(selected.mrp))}</Badge>
-                )}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="rounded-xl"
-                  disabled={!user || trackMutation.isPending}
-                  onClick={() => trackMutation.mutate()}
-                >
-                  {isTracked ? <BookmarkCheck className="size-3.5" /> : <Bookmark className="size-3.5" />}
-                  {isTracked ? "Tracked" : "Track"}
-                </Button>
-              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="shrink-0 rounded-xl"
+                disabled={!user || trackMutation.isPending}
+                onClick={() => trackMutation.mutate()}
+              >
+                {isTracked ? <BookmarkCheck className="size-3.5" /> : <Bookmark className="size-3.5" />}
+                {isTracked ? "Tracked" : "Track"}
+              </Button>
             </div>
 
             <dl className="mt-5 grid gap-4 sm:grid-cols-3">
@@ -200,7 +191,7 @@ function SearchPage() {
               </div>
               <div>
                 <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Dosage</dt>
-                <dd className="mt-1 text-sm font-medium">{selected.dosage ?? "—"}</dd>
+                <dd className="mt-1 text-sm font-medium">{selected.dosage_info ?? "—"}</dd>
               </div>
             </dl>
 
@@ -208,7 +199,7 @@ function SearchPage() {
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Uses</p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {(selected.uses ?? []).map((u) => (
+                  {splitList(selected.uses).map((u) => (
                     <Badge key={u} variant="secondary" className="rounded-full font-normal">{u}</Badge>
                   ))}
                 </div>
@@ -216,7 +207,7 @@ function SearchPage() {
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Side effects</p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {(selected.side_effects ?? []).map((s) => (
+                  {splitList(selected.side_effects).map((s) => (
                     <Badge key={s} className="rounded-full border-transparent bg-warning-soft font-normal text-warning-foreground">{s}</Badge>
                   ))}
                 </div>
@@ -245,8 +236,8 @@ function SearchPage() {
             ) : (
               <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {prices.map((p) => {
-                  const Icon = stockIcon[p.stock_status as keyof typeof stockIcon] ?? PackageCheck;
-                  const isCheapest = Number(p.price) === cheapest && p.stock_status !== "out_of_stock";
+                  const { label, tone, Icon } = stockMeta(p.stock_status);
+                  const isCheapest = Number(p.price) === cheapest && !label.includes("Out");
                   return (
                     <div
                       key={p.id}
@@ -259,10 +250,11 @@ function SearchPage() {
                         {isCheapest && <Badge className="shrink-0 rounded-full bg-success text-success-foreground">Cheapest</Badge>}
                       </div>
                       <p className="mt-3 text-2xl font-extrabold tracking-tight">{inr(Number(p.price))}</p>
-                      <p className={`mt-1 flex items-center gap-1.5 text-xs font-medium ${stockTone[p.stock_status as keyof typeof stockTone] ?? ""}`}>
-                        <Icon className="size-3.5" /> {stockLabel[p.stock_status as keyof typeof stockLabel] ?? p.stock_status}
+                      <p className={`mt-1 flex items-center gap-1.5 text-xs font-medium ${tone}`}>
+                        <Icon className="size-3.5" /> {label}
                       </p>
-                      <Button variant="outline" size="sm" className="mt-3 w-full rounded-xl" disabled={p.stock_status === "out_of_stock"}>
+                      {p.delivery_time && <p className="mt-0.5 text-xs text-muted-foreground">Delivery: {p.delivery_time}</p>}
+                      <Button variant="outline" size="sm" className="mt-3 w-full rounded-xl" disabled={label.includes("Out")}>
                         View <ExternalLink className="size-3.5" />
                       </Button>
                     </div>
