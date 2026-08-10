@@ -66,7 +66,7 @@ function GenericsPage() {
       />
 
       <div className="card-surface p-4">
-        <Select value={activeId} onValueChange={setId} disabled={medicinesLoading || medicines.length === 0}>
+        <Select value={activeId ?? ""} onValueChange={setId} disabled={medicinesLoading || medicines.length === 0}>
           <SelectTrigger className="h-12 rounded-xl">
             <SelectValue placeholder="Select a branded medicine" />
           </SelectTrigger>

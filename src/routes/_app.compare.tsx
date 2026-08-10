@@ -61,7 +61,7 @@ function ComparePage() {
       <PageHeader title="Price Comparison" description="See live pharmacy pricing side-by-side to find the best deal." />
 
       <div className="card-surface grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <Select value={activeId} onValueChange={setId} disabled={medicinesLoading || medicines.length === 0}>
+        <Select value={activeId ?? ""} onValueChange={setId} disabled={medicinesLoading || medicines.length === 0}>
           <SelectTrigger className="h-12 rounded-xl">
             <SelectValue placeholder="Select a medicine" />
           </SelectTrigger>
