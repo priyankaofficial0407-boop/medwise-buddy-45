@@ -1,7 +1,6 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Eye, EyeOff, ShieldPlus, Lock, Sparkles, PiggyBank, ScanLine } from "lucide-react";
-import { toast } from "sonner";
+import { Eye, EyeOff, ShieldPlus, Lock, Sparkles, PiggyBank, ScanLine, AlertCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/lib/auth";
+import { notify, notifyError } from "@/lib/notify";
+import { EMAIL_ERROR, isValidEmail, isValidPassword, passwordStrength } from "@/lib/validation";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -30,16 +31,43 @@ const PERKS = [
   { icon: Sparkles, text: "AI-matched generics with identical salt composition" },
 ];
 
+const STRENGTH_META = {
+  weak: { label: "Weak", width: "w-1/3", tone: "bg-destructive", text: "text-destructive" },
+  medium: { label: "Medium", width: "w-2/3", tone: "bg-warning", text: "text-warning" },
+  strong: { label: "Strong", width: "w-full", tone: "bg-success", text: "text-success" },
+} as const;
+
+function FieldError({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="flex items-center gap-1.5 text-xs font-medium text-destructive">
+      <AlertCircle className="size-3.5 shrink-0" /> {children}
+    </p>
+  );
+}
+
 function AuthPage() {
   const { signIn, signUp, signInWithGoogle, resetPassword, user, ready } = useAuth();
   const navigate = useNavigate();
+  const [tab, setTab] = useState<"login" | "signup">("login");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
+  const [loginEmailTouched, setLoginEmailTouched] = useState(false);
+
   const [signupName, setSignupName] = useState("");
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
+  const [signupEmailTouched, setSignupEmailTouched] = useState(false);
+  const [signupPasswordTouched, setSignupPasswordTouched] = useState(false);
+  const [duplicateEmail, setDuplicateEmail] = useState(false);
+
+  const loginEmailValid = isValidEmail(loginEmail);
+  const signupEmailValid = isValidEmail(signupEmail);
+  const signupPasswordValid = isValidPassword(signupPassword);
+  const strength = STRENGTH_META[passwordStrength(signupPassword)];
+  const signupReady = signupEmailValid && signupPasswordValid && signupName.trim().length > 0;
 
   useEffect(() => {
     if (ready && user) navigate({ to: "/dashboard" });
@@ -47,23 +75,42 @@ function AuthPage() {
 
   const submit = (mode: "login" | "signup") => async (e: React.FormEvent) => {
     e.preventDefault();
+    if (mode === "login") {
+      setLoginEmailTouched(true);
+      if (!loginEmailValid) return;
+    } else {
+      setSignupEmailTouched(true);
+      setSignupPasswordTouched(true);
+      if (!signupReady) return;
+      setDuplicateEmail(false);
+    }
+
     setLoading(true);
     try {
       if (mode === "login") {
-        await signIn(loginEmail, loginPassword);
-        toast.success("Welcome back to MedWise AI");
+        await signIn(loginEmail.trim(), loginPassword);
+        notify.success("Welcome back to MedWise AI");
         navigate({ to: "/dashboard" });
       } else {
-        const { needsConfirmation } = await signUp(signupEmail, signupPassword, signupName);
+        const { needsConfirmation } = await signUp(signupEmail.trim(), signupPassword, signupName.trim());
         if (needsConfirmation) {
-          toast.success("Check your email to confirm your account.");
+          notify.info("Check your email to confirm your account.");
         } else {
-          toast.success("Account created — welcome aboard!");
+          notify.success("Account created — welcome aboard!");
           navigate({ to: "/dashboard" });
         }
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Something went wrong.");
+      const message = err instanceof Error ? err.message.toLowerCase() : "";
+      if (mode === "signup" && /already|registered|exists/.test(message)) {
+        setDuplicateEmail(true);
+        return;
+      }
+      if (mode === "login" && /invalid login/.test(message)) {
+        notify.error("Incorrect email or password.");
+        return;
+      }
+      notifyError(err, "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -73,22 +120,32 @@ function AuthPage() {
     try {
       await signInWithGoogle();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Google sign-in failed.");
+      const message = err instanceof Error ? err.message.toLowerCase() : "";
+      if (/different credential|already|identity/.test(message)) {
+        notify.error(
+          "This email is already registered with a password. Log in with your password, then link Google from Settings.",
+        );
+        return;
+      }
+      notifyError(err, "Google sign-in failed. Please try again.");
     }
   };
 
   const handleForgotPassword = async () => {
-    if (!loginEmail) {
-      toast.error("Enter your email first.");
+    setLoginEmailTouched(true);
+    if (!loginEmailValid) {
+      notify.error(EMAIL_ERROR);
       return;
     }
     try {
-      await resetPassword(loginEmail);
-      toast.success("Password reset link sent to your email.");
+      await resetPassword(loginEmail.trim());
+      notify.success("Password reset link sent to your email.");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not send reset link.");
+      notifyError(err, "Could not send reset link. Please try again.");
     }
   };
+
+
 
 
   return (
