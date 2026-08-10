@@ -162,7 +162,7 @@ export async function runAssistant(
   supabase: DB,
   userId: string,
   input: { conversationId: string | null; message: string },
-): Promise<{ reply: string; priceData?: PriceRow[]; conversationId: string }> {
+): Promise<{ reply: string; priceData: PriceRow[] | null; conversationId: string }> {
   let conversationId = input.conversationId;
 
   if (!conversationId) {
