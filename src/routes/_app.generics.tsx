@@ -1,10 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Pill, TrendingDown } from "lucide-react";
+import { Pill, TrendingDown, AlertCircle, PackageSearch } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 
 import { PageHeader } from "@/components/page-header";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
+import { TableSkeleton } from "@/components/skeletons";
+import { EmptyState } from "@/components/empty-state";
 import {
   Select,
   SelectContent,
@@ -20,7 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { MEDICINES, GENERICS, inr } from "@/lib/mock-data";
+import { allMedicinesQuery, genericAlternativesQuery, latestPricesQuery, inr } from "@/lib/api";
 
 export const Route = createFileRoute("/_app/generics")({
   head: () => ({
@@ -37,11 +40,23 @@ export const Route = createFileRoute("/_app/generics")({
 });
 
 function GenericsPage() {
-  const [id, setId] = useState("augmentin-625");
-  const medicine = MEDICINES.find((m) => m.id === id)!;
-  const list = (GENERICS[id] ?? [])
-    .map((g) => ({ ...g, savings: Math.round(((medicine.mrp - g.price) / medicine.mrp) * 100) }))
-    .sort((a, b) => b.savings - a.savings);
+  const { data: medicines = [], isLoading: medicinesLoading } = useQuery(allMedicinesQuery());
+  const [id, setId] = useState<string | undefined>(undefined);
+
+  const activeId = id ?? medicines.find((m) => !m.is_generic)?.id ?? medicines[0]?.id;
+  const medicine = medicines.find((m) => m.id === activeId) ?? null;
+
+  const {
+    data: alternatives = [],
+    isLoading: genericsLoading,
+    isError: genericsError,
+    refetch,
+  } = useQuery(genericAlternativesQuery(medicine));
+
+  const { data: originalPrices = [] } = useQuery(latestPricesQuery(medicine?.id));
+  const originalPrice = originalPrices.length
+    ? Math.min(...originalPrices.map((p) => Number(p.price)))
+    : null;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -51,43 +66,63 @@ function GenericsPage() {
       />
 
       <div className="card-surface p-4">
-        <Select value={id} onValueChange={setId}>
+        <Select value={activeId} onValueChange={setId} disabled={medicinesLoading || medicines.length === 0}>
           <SelectTrigger className="h-12 rounded-xl">
             <SelectValue placeholder="Select a branded medicine" />
           </SelectTrigger>
           <SelectContent className="rounded-xl">
-            {MEDICINES.map((m) => (
+            {medicines.map((m) => (
               <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>
             ))}
           </SelectContent>
         </Select>
       </div>
 
-      <section className="card-surface p-5">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Original Medicine</p>
-        <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-primary">
-              <Pill className="size-5" />
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-lg font-bold">{medicine.name}</span>
-              <span className="block truncate text-xs text-muted-foreground">{medicine.composition}</span>
-            </span>
+      {medicine && (
+        <section className="card-surface p-5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Original Medicine</p>
+          <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-primary">
+                <Pill className="size-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-lg font-bold">{medicine.name}</span>
+                <span className="block truncate text-xs text-muted-foreground">{medicine.composition}</span>
+              </span>
+            </div>
+            {originalPrice != null && (
+              <span className="shrink-0 text-xl font-extrabold tabular-nums">{inr(originalPrice)}</span>
+            )}
           </div>
-          <span className="shrink-0 text-xl font-extrabold tabular-nums">{inr(medicine.mrp)}</span>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section className="card-surface overflow-hidden">
         <div className="border-b border-border p-5">
           <h2 className="text-lg font-bold">Recommended Generics</h2>
-          <p className="text-xs text-muted-foreground">Sorted by highest savings · verified salt composition match</p>
+          <p className="text-xs text-muted-foreground">Verified salt composition match</p>
         </div>
 
-        {list.length === 0 ? (
-          <div className="p-10 text-center text-sm text-muted-foreground">
-            No verified generic match found for this medicine yet.
+        {medicinesLoading || genericsLoading ? (
+          <div className="p-5">
+            <TableSkeleton rows={4} cols={3} />
+          </div>
+        ) : genericsError ? (
+          <div className="p-5">
+            <ErrorBlock onRetry={() => refetch()} />
+          </div>
+        ) : !medicine ? (
+          <div className="p-10">
+            <EmptyState icon={PackageSearch} title="Select a medicine to see generic alternatives" />
+          </div>
+        ) : alternatives.length === 0 ? (
+          <div className="p-10">
+            <EmptyState
+              icon={PackageSearch}
+              title="No verified generic match found"
+              description="We haven't found a generic alternative for this medicine yet."
+            />
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -96,38 +131,66 @@ function GenericsPage() {
                 <TableRow className="hover:bg-transparent">
                   <TableHead>Medicine</TableHead>
                   <TableHead>Composition</TableHead>
-                  <TableHead className="text-right">Price</TableHead>
                   <TableHead className="text-right">Savings</TableHead>
-                  <TableHead className="w-40">Match Score</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {list.map((g, i) => (
-                  <TableRow key={g.name} className={i === 0 ? "bg-success-soft/40" : ""}>
-                    <TableCell>
-                      <span className="block font-semibold">{g.name}</span>
-                      <span className="block text-xs text-muted-foreground">{g.manufacturer}</span>
-                    </TableCell>
-                    <TableCell className="max-w-56 text-xs text-muted-foreground">{g.composition}</TableCell>
-                    <TableCell className="text-right font-bold tabular-nums">{inr(g.price)}</TableCell>
-                    <TableCell className="text-right">
-                      <Badge className="rounded-full bg-success text-success-foreground">
-                        <TrendingDown className="mr-1 size-3" /> {g.savings}%
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Progress value={g.match} className="h-2" />
-                        <span className="w-9 shrink-0 text-xs font-semibold tabular-nums">{g.match}%</span>
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                {alternatives.map((g, i) => (
+                  <GenericRow key={g.id} generic={g} originalPrice={originalPrice} highlight={i === 0} />
                 ))}
               </TableBody>
             </Table>
           </div>
         )}
       </section>
+    </div>
+  );
+}
+
+function GenericRow({
+  generic,
+  originalPrice,
+  highlight,
+}: {
+  generic: { id: string; name: string; manufacturer: string | null; composition: string | null };
+  originalPrice: number | null;
+  highlight: boolean;
+}) {
+  const { data: prices = [] } = useQuery(latestPricesQuery(generic.id));
+  const price = prices.length ? Math.min(...prices.map((p) => Number(p.price))) : null;
+  const savings = price != null && originalPrice ? Math.round(((originalPrice - price) / originalPrice) * 100) : null;
+
+  return (
+    <TableRow className={highlight ? "bg-success-soft/40" : ""}>
+      <TableCell>
+        <span className="block font-semibold">{generic.name}</span>
+        <span className="block text-xs text-muted-foreground">{generic.manufacturer ?? "—"}</span>
+      </TableCell>
+      <TableCell className="max-w-56 text-xs text-muted-foreground">{generic.composition}</TableCell>
+      <TableCell className="text-right">
+        {savings != null ? (
+          <Badge className="rounded-full bg-success text-success-foreground">
+            <TrendingDown className="mr-1 size-3" /> {savings}%
+          </Badge>
+        ) : price != null ? (
+          <span className="text-sm font-bold tabular-nums">{inr(price)}</span>
+        ) : (
+          <span className="text-xs text-muted-foreground">No price data</span>
+        )}
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function ErrorBlock({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-destructive/40 bg-destructive/5 p-6 text-center">
+      <AlertCircle className="size-6 text-destructive" />
+      <p className="text-sm font-semibold">Something went wrong.</p>
+      <p className="text-xs text-muted-foreground">We couldn't load this data. Please try again.</p>
+      <Button size="sm" variant="outline" className="mt-2 rounded-xl" onClick={onRetry}>
+        Retry
+      </Button>
     </div>
   );
 }
