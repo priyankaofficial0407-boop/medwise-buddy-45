@@ -221,7 +221,7 @@ export async function runAssistant(
     if (choice?.content) reply = choice.content;
   } catch (error) {
     console.error("[ai-assistant]", error);
-    priceData = undefined;
+    priceData = null;
   }
 
   await supabase.from("chat_messages").insert([
