@@ -194,7 +194,7 @@ export async function runAssistant(
 
   const apiKey = process.env["LOVABLE_API_KEY"];
   let reply = "I'm having trouble connecting right now, please try again in a moment.";
-  let priceData: PriceRow[] | undefined;
+  let priceData: PriceRow[] | null = null;
 
   try {
     if (!apiKey) throw new Error("Missing LOVABLE_API_KEY");
