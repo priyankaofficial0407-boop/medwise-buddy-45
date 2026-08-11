@@ -75,7 +75,7 @@ function ComparePage() {
           </SelectContent>
         </Select>
         <Button className="h-12 rounded-xl bg-brand-gradient px-6" disabled>
-          <Scale className="size-4" /> Comparing
+          <Scale className="size-4" aria-hidden="true" /> Comparing
         </Button>
       </div>
 

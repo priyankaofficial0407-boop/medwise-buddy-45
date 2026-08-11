@@ -15,6 +15,7 @@ import { FormSkeleton, ListSkeleton } from "@/components/skeletons";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { notify, notifyError } from "@/lib/notify";
+import { sanitizeText, sanitizePhone } from "@/lib/sanitize";
 import {
   dashboardQuery,
   inr,
@@ -64,7 +65,7 @@ function ProfilePage() {
     setSaving(true);
     const { error } = await supabase
       .from("profiles")
-      .update({ full_name: name, phone })
+      .update({ full_name: sanitizeText(name, 100), phone: sanitizePhone(phone) })
       .eq("id", user.id);
     setSaving(false);
     if (error) {

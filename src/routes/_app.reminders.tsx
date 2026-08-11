@@ -30,6 +30,7 @@ import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { allMedicinesQuery, remindersQuery } from "@/lib/api";
 import { notify, notifyError } from "@/lib/notify";
+import { track } from "@/lib/analytics";
 
 export const Route = createFileRoute("/_app/reminders")({
   head: () => ({
@@ -87,6 +88,7 @@ function RemindersPage() {
     invalidate();
     resetForm();
     setOpen(false);
+    track("reminder_created");
     notify.success("Reminder added.");
   };
 
