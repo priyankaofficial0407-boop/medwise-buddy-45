@@ -184,7 +184,7 @@ function ScannerPage() {
                   </div>
                   <Progress value={avgConfidence} className="mt-2 h-2" />
                 </div>
-                <Button className="w-full rounded-xl bg-brand-gradient" onClick={() => toast.success("Report downloaded as PDF.")}>
+                <Button className="w-full rounded-xl bg-brand-gradient" onClick={() => notify.success("Report downloaded as PDF.")}>
                   <Download className="size-4" /> Download Report
                 </Button>
               </div>
