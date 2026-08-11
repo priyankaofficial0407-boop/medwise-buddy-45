@@ -158,12 +158,64 @@ async function callGateway(messages: ChatMessage[], apiKey: string) {
   };
 }
 
+export const RATE_LIMIT_MESSAGE =
+  "You've reached your chat limit for now, try again in a bit.";
+
+/** Max assistant messages per user per hour. */
+const CHAT_LIMIT = 20;
+
+export type AssistantResult = {
+  reply: string;
+  priceData: PriceRow[] | null;
+  conversationId: string | null;
+  rateLimited: boolean;
+  retryAt: string | null;
+};
+
+async function consumeChatQuota(
+  supabase: DB,
+): Promise<{ allowed: boolean; resetAt: string | null }> {
+  const { data, error } = await (
+    supabase.rpc as unknown as (
+      fn: string,
+      args: Record<string, unknown>,
+    ) => Promise<{
+      data: { allowed: boolean; remaining: number; reset_at: string }[] | null;
+      error: { message: string } | null;
+    }>
+  )("consume_rate_limit", {
+    _bucket: "ai_assistant",
+    _limit: CHAT_LIMIT,
+    _window: "1 hour",
+  });
+
+  if (error) {
+    console.error("[ai-assistant] rate limit check failed", error.message);
+    // Fail open so a limiter outage never blocks the product.
+    return { allowed: true, resetAt: null };
+  }
+  const row = data?.[0];
+  return { allowed: row?.allowed !== false, resetAt: row?.reset_at ?? null };
+}
+
 export async function runAssistant(
   supabase: DB,
   userId: string,
   input: { conversationId: string | null; message: string },
-): Promise<{ reply: string; priceData: PriceRow[] | null; conversationId: string }> {
+): Promise<AssistantResult> {
+  const quota = await consumeChatQuota(supabase);
+  if (!quota.allowed) {
+    return {
+      reply: RATE_LIMIT_MESSAGE,
+      priceData: null,
+      conversationId: input.conversationId,
+      rateLimited: true,
+      retryAt: quota.resetAt,
+    };
+  }
+
   let conversationId = input.conversationId;
+
 
   if (!conversationId) {
     const title = input.message.split(/\s+/).slice(0, 6).join(" ").slice(0, 60) || "New chat";
@@ -229,5 +281,5 @@ export async function runAssistant(
     { conversation_id: conversationId, role: "assistant", content: reply },
   ]);
 
-  return { reply, priceData, conversationId };
+  return { reply, priceData, conversationId, rateLimited: false, retryAt: null };
 }

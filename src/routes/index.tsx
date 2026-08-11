@@ -37,6 +37,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { TESTIMONIALS } from "@/lib/mock-data";
+import { SiteFooter } from "@/components/site-footer";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -413,8 +414,9 @@ function Landing() {
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
               <li><a href="#home" className="hover:text-primary">About</a></li>
               <li><a href="#home" className="hover:text-primary">Careers</a></li>
-              <li><a href="#home" className="hover:text-primary">Privacy Policy</a></li>
-              <li><a href="#home" className="hover:text-primary">Terms of Service</a></li>
+              <li><Link to="/privacy" className="hover:text-primary">Privacy Policy</Link></li>
+              <li><Link to="/terms" className="hover:text-primary">Terms of Service</Link></li>
+              <li><Link to="/disclaimer" className="hover:text-primary">Medical Disclaimer</Link></li>
             </ul>
           </div>
 
@@ -432,6 +434,8 @@ function Landing() {
           © {new Date().getFullYear()} MedWise AI. Information provided is not a substitute for professional medical advice.
         </p>
       </footer>
+
+      <SiteFooter />
     </div>
   );
 }

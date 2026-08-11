@@ -13,6 +13,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { notify, notifyError } from "@/lib/notify";
+import { sanitizeMultiline } from "@/lib/sanitize";
+import { track } from "@/lib/analytics";
 import { sendAssistantMessage } from "@/lib/assistant.functions";
 import { QUICK_REPLIES } from "@/lib/mock-data";
 
@@ -93,6 +95,9 @@ function AssistantPage() {
   const mutation = useMutation({
     mutationFn: (message: string) => send({ data: { conversationId, message } }),
     onSuccess: (res) => {
+      if (res.rateLimited) {
+        notify.info(res.reply);
+      }
       setConversationId(res.conversationId);
       setMessages((m) => [
         ...m,
@@ -109,12 +114,14 @@ function AssistantPage() {
   });
 
   const submit = (text: string) => {
-    const value = text.trim();
+    const value = sanitizeMultiline(text, 2000);
     if (!value || mutation.isPending) return;
     setMessages((m) => [...m, { id: `u-${Date.now()}`, role: "user", text: value }]);
     setInput("");
+    track("chatbot_message_sent", { length: value.length });
     mutation.mutate(value);
   };
+
 
   const startNewChat = () => {
     setConversationId(null);

@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { UploadCloud, FileText, Download, RefreshCcw, AlertTriangle, CheckCircle2 } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "@/lib/notify";
+import { track } from "@/lib/analytics";
+import { validatePrescriptionFile } from "@/lib/upload";
 
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -39,11 +41,19 @@ function ScannerPage() {
   const [fileName, setFileName] = useState("");
   const [dragging, setDragging] = useState(false);
 
-  const startScan = (name: string) => {
-    setFileName(name);
+  const handleFile = (file: File | undefined | null) => {
+    if (!file) return;
+    const check = validatePrescriptionFile(file);
+    if (!check.ok) {
+      notify.error(check.error);
+      return;
+    }
+    setFileName(file.name);
     setState("scanning");
-    setTimeout(() => setState(name.toLowerCase().includes("blur") ? "unclear" : "done"), 1600);
+    track("prescription_uploaded", { size_kb: Math.round(file.size / 1024) });
+    setTimeout(() => setState(file.name.toLowerCase().includes("blur") ? "unclear" : "done"), 1600);
   };
+
 
   const avgConfidence = Math.round(
     EXTRACTED_MEDICINES.reduce((a, m) => a + m.confidence, 0) / EXTRACTED_MEDICINES.length,
@@ -66,7 +76,7 @@ function ScannerPage() {
               e.preventDefault();
               setDragging(false);
               const f = e.dataTransfer.files?.[0];
-              startScan(f?.name ?? "prescription.jpg");
+              handleFile(f);
             }}
             className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-12 text-center transition-colors ${
               dragging ? "border-primary bg-accent/60" : "border-border hover:border-primary hover:bg-accent/30"
@@ -74,18 +84,19 @@ function ScannerPage() {
           >
             <input
               type="file"
-              accept="image/*,.pdf"
+              accept="image/jpeg,image/png,application/pdf"
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];
-                if (f) startScan(f.name);
+                handleFile(f);
+                e.target.value = "";
               }}
             />
             <span className="grid size-14 place-items-center rounded-2xl bg-accent text-primary">
               <UploadCloud className="size-7" />
             </span>
             <span className="mt-4 text-base font-bold">Drag & drop your prescription</span>
-            <span className="mt-1 text-sm text-muted-foreground">or click to browse — JPG, PNG or PDF up to 10 MB</span>
+            <span className="mt-1 text-sm text-muted-foreground">or click to browse — JPG, PNG or PDF up to 5 MB</span>
             <span className="mt-4 inline-flex items-center rounded-xl border border-border px-4 py-2 text-sm font-semibold">
               Browse file
             </span>
@@ -95,7 +106,7 @@ function ScannerPage() {
             <div className="mt-4 flex min-w-0 items-center gap-3 rounded-xl border border-border p-3">
               <FileText className="size-5 shrink-0 text-primary" />
               <span className="min-w-0 flex-1 truncate text-sm font-medium">{fileName}</span>
-              <Button variant="ghost" size="sm" className="shrink-0 rounded-lg" onClick={() => startScan(fileName)}>
+              <Button variant="ghost" size="sm" className="shrink-0 rounded-lg" onClick={() => { setState("scanning"); setTimeout(() => setState("done"), 1200); }}>
                 <RefreshCcw className="size-4" /> Rescan
               </Button>
             </div>

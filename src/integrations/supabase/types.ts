@@ -70,6 +70,7 @@ export type Database = {
       medicine_prices: {
         Row: {
           delivery_time: string | null
+          external_url: string | null
           id: string
           medicine_id: string
           pharmacy_id: string
@@ -79,6 +80,7 @@ export type Database = {
         }
         Insert: {
           delivery_time?: string | null
+          external_url?: string | null
           id?: string
           medicine_id: string
           pharmacy_id: string
@@ -88,6 +90,7 @@ export type Database = {
         }
         Update: {
           delivery_time?: string | null
+          external_url?: string | null
           id?: string
           medicine_id?: string
           pharmacy_id?: string
@@ -365,6 +368,30 @@ export type Database = {
         }
         Relationships: []
       }
+      rate_limits: {
+        Row: {
+          bucket: string
+          id: string
+          request_count: number
+          user_id: string
+          window_start: string
+        }
+        Insert: {
+          bucket?: string
+          id?: string
+          request_count?: number
+          user_id: string
+          window_start?: string
+        }
+        Update: {
+          bucket?: string
+          id?: string
+          request_count?: number
+          user_id?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       search_history: {
         Row: {
           id: string
@@ -431,6 +458,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      consume_rate_limit: {
+        Args: { _bucket: string; _limit: number; _window: string }
+        Returns: {
+          allowed: boolean
+          remaining: number
+          reset_at: string
+        }[]
+      }
       nearby_pharmacies: {
         Args: { user_lat: number; user_lng: number }
         Returns: {

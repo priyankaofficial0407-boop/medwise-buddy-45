@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { AppSidebar } from "@/components/app-sidebar";
+import { SiteFooter } from "@/components/site-footer";
 import { MobileNav } from "@/components/mobile-nav";
 import { TopBar } from "@/components/top-bar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -51,6 +52,9 @@ function AppLayout() {
           <main className="min-w-0 px-4 pb-24 pt-6 md:px-8 md:pb-10">
             <Outlet />
           </main>
+          <div className="pb-24 md:pb-0">
+            <SiteFooter />
+          </div>
         </SidebarInset>
       </div>
 

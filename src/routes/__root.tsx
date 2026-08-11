@@ -14,6 +14,9 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "../lib/auth";
 import { ThemeProvider, THEME_INIT_SCRIPT, useTheme } from "../lib/theme";
 import { Toaster } from "../components/ui/sonner";
+import { initErrorTracking } from "../lib/observability";
+import { initAnalytics } from "../lib/analytics";
+
 
 
 function NotFoundComponent() {
@@ -145,6 +148,13 @@ function AppToaster() {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  useEffect(() => {
+    initErrorTracking();
+    initAnalytics();
+  }, []);
+
+
 
   return (
     <QueryClientProvider client={queryClient}>

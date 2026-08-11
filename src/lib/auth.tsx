@@ -2,7 +2,10 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import type { Session, User } from "@supabase/supabase-js";
 
 import { supabase } from "@/lib/supabase";
+import { identifyUser } from "@/lib/observability";
+import { identifyAnalyticsUser, track } from "@/lib/analytics";
 import { lovable } from "@/integrations/lovable/index";
+
 
 type AuthValue = {
   user: User | null;
@@ -25,13 +28,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
       setReady(true);
+      identifyUser(next?.user.id ?? null);
+      identifyAnalyticsUser(next?.user.id ?? null);
     });
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setReady(true);
+      identifyUser(data.session?.user.id ?? null);
+      identifyAnalyticsUser(data.session?.user.id ?? null);
     });
     return () => sub.subscription.unsubscribe();
   }, []);
+
 
   const value = useMemo<AuthValue>(
     () => ({
@@ -52,6 +60,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           },
         });
         if (error) throw new Error(error.message);
+        track("signup_completed", { method: "email" });
+
         return { needsConfirmation: !data.session };
       },
       signInWithGoogle: async () => {

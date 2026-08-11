@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Search,
-  ExternalLink,
   PackageCheck,
   PackageX,
   PackageMinus,
@@ -19,8 +18,11 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ListSkeleton, TableSkeleton } from "@/components/skeletons";
 import { EmptyState } from "@/components/empty-state";
+import { PharmacyLinkButton } from "@/components/pharmacy-link-button";
 import { useAuth } from "@/lib/auth";
 import { notify, notifyError } from "@/lib/notify";
+import { track } from "@/lib/analytics";
+import { sanitizeSearchTerm } from "@/lib/sanitize";
 import {
   inr,
   medicineSearchQuery,
@@ -104,8 +106,11 @@ function SearchPage() {
 
   useEffect(() => {
     if (!user || !selected) return;
+    track("medicine_searched", { medicine: selected.name });
+    track("price_comparison_viewed", { medicine: selected.name });
     recordSearch(user.id, selected.id).catch(() => {});
   }, [user, selected]);
+
 
   const cheapest = prices.length
     ? Math.min(...prices.filter((p) => !stockMeta(p.stock_status).label.includes("Out")).map((p) => Number(p.price)))
@@ -121,7 +126,8 @@ function SearchPage() {
           <Input
             autoFocus
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => setQuery(sanitizeSearchTerm(e.target.value))}
+            aria-label="Search medicines by brand name or salt composition"
             placeholder="Try Dolo 650, Pantoprazole, Augmentin…"
             className="h-12 rounded-xl pl-9"
           />
@@ -238,6 +244,7 @@ function SearchPage() {
                 {prices.map((p) => {
                   const { label, tone, Icon } = stockMeta(p.stock_status);
                   const isCheapest = Number(p.price) === cheapest && !label.includes("Out");
+                  const pharmacyName = p.pharmacies?.name ?? "Pharmacy";
                   return (
                     <div
                       key={p.id}
@@ -246,21 +253,25 @@ function SearchPage() {
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <p className="min-w-0 truncate text-sm font-bold">{p.pharmacies?.name ?? "Pharmacy"}</p>
+                        <p className="min-w-0 truncate text-sm font-bold">{pharmacyName}</p>
                         {isCheapest && <Badge className="shrink-0 rounded-full bg-success text-success-foreground">Cheapest</Badge>}
                       </div>
                       <p className="mt-3 text-2xl font-extrabold tracking-tight">{inr(Number(p.price))}</p>
                       <p className={`mt-1 flex items-center gap-1.5 text-xs font-medium ${tone}`}>
-                        <Icon className="size-3.5" /> {label}
+                        <Icon className="size-3.5" aria-hidden="true" /> {label}
                       </p>
                       {p.delivery_time && <p className="mt-0.5 text-xs text-muted-foreground">Delivery: {p.delivery_time}</p>}
-                      <Button variant="outline" size="sm" className="mt-3 w-full rounded-xl" disabled={label.includes("Out")}>
-                        View <ExternalLink className="size-3.5" />
-                      </Button>
+                      <PharmacyLinkButton
+                        url={p.external_url}
+                        pharmacyName={pharmacyName}
+                        medicineName={selected.name}
+                        outOfStock={label.includes("Out")}
+                      />
                     </div>
                   );
                 })}
               </div>
+
             )}
           </div>
         </section>

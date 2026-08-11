@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TableSkeleton } from "@/components/skeletons";
 import { EmptyState } from "@/components/empty-state";
+import { PharmacyLinkButton } from "@/components/pharmacy-link-button";
 import {
   Select,
   SelectContent,
@@ -111,6 +112,7 @@ function ComparePage() {
                   <TableHead className="text-right">Price</TableHead>
                   <TableHead>Delivery</TableHead>
                   <TableHead>Stock</TableHead>
+                  <TableHead className="text-right">Buy</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -130,6 +132,16 @@ function ComparePage() {
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">{r.delivery_time ?? "—"}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{r.stock_status ?? "—"}</TableCell>
+                      <TableCell className="text-right">
+                        <PharmacyLinkButton
+                          url={r.external_url}
+                          pharmacyName={r.pharmacies?.name ?? "Pharmacy"}
+                          medicineName={medicine.name}
+                          outOfStock={(r.stock_status ?? "").toLowerCase().includes("out")}
+                          label="Buy Now"
+                          className="inline-flex"
+                        />
+                      </TableCell>
                     </TableRow>
                   );
                 })}
