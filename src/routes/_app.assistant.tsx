@@ -289,8 +289,8 @@ function AssistantPage() {
                 submit(input);
               }}
             >
-              <Input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask about a medicine…" className="h-11 rounded-xl" />
-              <Button type="submit" size="icon" disabled={mutation.isPending} className="size-11 shrink-0 rounded-xl bg-brand-gradient">
+              <Input value={input} onChange={(e) => setInput(e.target.value)} aria-label="Message the MedWise assistant" placeholder="Ask about a medicine…" className="h-11 rounded-xl" />
+              <Button type="submit" size="icon" aria-label="Send message" disabled={mutation.isPending} className="size-11 shrink-0 rounded-xl bg-brand-gradient">
                 <Send className="size-4" />
               </Button>
             </form>

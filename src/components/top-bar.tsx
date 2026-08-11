@@ -73,7 +73,7 @@ export function TopBar({ onLogout }: { onLogout: () => void }) {
         <ThemeToggle />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="relative rounded-xl">
+            <Button variant="ghost" size="icon" aria-label="Notifications" className="relative rounded-xl">
               <Bell className="size-5" />
               {unread > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-destructive" />}
             </Button>

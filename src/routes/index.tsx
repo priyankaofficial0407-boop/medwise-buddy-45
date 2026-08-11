@@ -147,7 +147,7 @@ function Landing() {
             </Button>
             <Sheet>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="rounded-xl lg:hidden">
+                <Button variant="ghost" size="icon" aria-label="Open menu" className="rounded-xl lg:hidden">
                   <Menu className="size-5" />
                 </Button>
               </SheetTrigger>
@@ -221,6 +221,8 @@ function Landing() {
             <img
               src={heroArt}
               alt="MedWise AI app comparing medicine prices across pharmacies"
+              loading="eager"
+              decoding="async"
               width={1104}
               height={1104}
               className="relative mx-auto w-full max-w-md drop-shadow-xl"
