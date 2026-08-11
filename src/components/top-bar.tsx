@@ -1,5 +1,14 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Bell, Search, User, Settings, LogOut, TrendingDown, BellRing, Sparkles } from "lucide-react";
+import {
+  Bell,
+  Search,
+  User,
+  Settings,
+  LogOut,
+  TrendingDown,
+  BellRing,
+  Sparkles,
+} from "lucide-react";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -48,7 +57,6 @@ export function TopBar({ onLogout }: { onLogout: () => void }) {
   const unread = notifications.filter((n) => !n.is_read).length;
   const displayName = profile?.full_name ?? user?.email?.split("@")[0] ?? "MedWise user";
 
-
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-card/85 px-4 backdrop-blur">
       <SidebarTrigger className="shrink-0" />
@@ -74,15 +82,24 @@ export function TopBar({ onLogout }: { onLogout: () => void }) {
         <ThemeToggle />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Notifications" className="relative rounded-xl">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Notifications"
+              className="relative rounded-xl"
+            >
               <Bell className="size-5" />
-              {unread > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-destructive" />}
+              {unread > 0 && (
+                <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-destructive" />
+              )}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-80 rounded-2xl p-2">
             <DropdownMenuLabel className="flex items-center justify-between">
               Notifications
-              <Badge variant="secondary" className="rounded-full">{unread} new</Badge>
+              <Badge variant="secondary" className="rounded-full">
+                {unread} new
+              </Badge>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             {notifications.length === 0 ? (
@@ -97,7 +114,10 @@ export function TopBar({ onLogout }: { onLogout: () => void }) {
                     className="items-start gap-3 rounded-xl py-2.5"
                     onSelect={async () => {
                       if (n.is_read) return;
-                      const { error } = await supabase.from("notifications").update({ is_read: true }).eq("id", n.id);
+                      const { error } = await supabase
+                        .from("notifications")
+                        .update({ is_read: true })
+                        .eq("id", n.id);
                       if (error) {
                         notifyError(error);
                         return;
@@ -109,7 +129,10 @@ export function TopBar({ onLogout }: { onLogout: () => void }) {
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold">{n.message}</span>
                       <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                        {new Date(n.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                        {new Date(n.created_at).toLocaleString("en-IN", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
                       </span>
                     </span>
                   </DropdownMenuItem>
@@ -133,17 +156,26 @@ export function TopBar({ onLogout }: { onLogout: () => void }) {
             <DropdownMenuLabel className="min-w-0">
               <span className="block truncate text-sm font-semibold">{displayName}</span>
 
-              <span className="block truncate text-xs font-normal text-muted-foreground">{user?.email}</span>
+              <span className="block truncate text-xs font-normal text-muted-foreground">
+                {user?.email}
+              </span>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
-              <Link to="/profile"><User className="size-4" /> Profile</Link>
+              <Link to="/profile">
+                <User className="size-4" /> Profile
+              </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link to="/settings"><Settings className="size-4" /> Settings</Link>
+              <Link to="/settings">
+                <Settings className="size-4" /> Settings
+              </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={onLogout} className="text-destructive focus:text-destructive">
+            <DropdownMenuItem
+              onSelect={onLogout}
+              className="text-destructive focus:text-destructive"
+            >
               <LogOut className="size-4" /> Logout
             </DropdownMenuItem>
           </DropdownMenuContent>

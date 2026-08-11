@@ -19,7 +19,11 @@ export const Route = createFileRoute("/_app/pharmacies")({
   head: () => ({
     meta: [
       { title: "Nearby Pharmacies — MedWise AI" },
-      { name: "description", content: "Find pharmacies near you on an interactive map with distance, opening hours and ratings, sorted by proximity." },
+      {
+        name: "description",
+        content:
+          "Find pharmacies near you on an interactive map with distance, opening hours and ratings, sorted by proximity.",
+      },
       { property: "og:title", content: "Nearby Pharmacies — MedWise AI" },
       { property: "og:description", content: "Locate stocked pharmacies around you in seconds." },
       { property: "og:type", content: "website" },
@@ -29,7 +33,11 @@ export const Route = createFileRoute("/_app/pharmacies")({
   component: PharmaciesPage,
 });
 
-const DEFAULT_CENTER = { lat: 13.2437, lng: 77.7091, label: "Devanahalli, Chikkaballapura, Karnataka" };
+const DEFAULT_CENTER = {
+  lat: 13.2437,
+  lng: 77.7091,
+  label: "Devanahalli, Chikkaballapura, Karnataka",
+};
 
 const MapSkeleton = () => (
   <div className="grid size-full place-items-center bg-soft-gradient">
@@ -46,9 +54,12 @@ function PharmaciesPage() {
   const [activeId, setActiveId] = useState<number | null>(null);
   const [geoDenied, setGeoDenied] = useState(false);
 
-  const { data: pharmacies = [], isLoading, error, refetch } = useQuery(
-    nearbyPharmaciesQuery(center.lat, center.lng),
-  );
+  const {
+    data: pharmacies = [],
+    isLoading,
+    error,
+    refetch,
+  } = useQuery(nearbyPharmaciesQuery(center.lat, center.lng));
 
   const list = useMemo(
     () =>
@@ -121,9 +132,15 @@ function PharmaciesPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      <PageHeader title="Nearby Pharmacies" description="Interactive map of stocked pharmacies, sorted by distance." />
+      <PageHeader
+        title="Nearby Pharmacies"
+        description="Interactive map of stocked pharmacies, sorted by distance."
+      />
 
-      <form onSubmit={searchLocation} className="card-surface grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+      <form
+        onSubmit={searchLocation}
+        className="card-surface grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
+      >
         <div className="relative min-w-0">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -134,11 +151,27 @@ function PharmaciesPage() {
             className="h-12 rounded-xl pl-9"
           />
         </div>
-        <Button type="submit" variant="outline" className="h-12 rounded-xl px-6" disabled={searching}>
-          {searching ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />} Search
+        <Button
+          type="submit"
+          variant="outline"
+          className="h-12 rounded-xl px-6"
+          disabled={searching}
+        >
+          {searching ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}{" "}
+          Search
         </Button>
-        <Button type="button" onClick={useMyLocation} className="h-12 rounded-xl bg-brand-gradient px-6" disabled={locating}>
-          {locating ? <Loader2 className="size-4 animate-spin" /> : <Navigation className="size-4" />} Use my location
+        <Button
+          type="button"
+          onClick={useMyLocation}
+          className="h-12 rounded-xl bg-brand-gradient px-6"
+          disabled={locating}
+        >
+          {locating ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Navigation className="size-4" />
+          )}{" "}
+          Use my location
         </Button>
       </form>
 
@@ -175,7 +208,11 @@ function PharmaciesPage() {
               <EmptyState
                 icon={MapPin}
                 title="No pharmacies found nearby"
-                description={geoDenied ? "Enable location access or search manually." : "Try a different area or pincode."}
+                description={
+                  geoDenied
+                    ? "Enable location access or search manually."
+                    : "Try a different area or pincode."
+                }
                 actionLabel="Use my location"
                 onAction={useMyLocation}
               />

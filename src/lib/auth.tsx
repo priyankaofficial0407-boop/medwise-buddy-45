@@ -6,13 +6,16 @@ import { identifyUser } from "@/lib/observability";
 import { identifyAnalyticsUser, track } from "@/lib/analytics";
 import { lovable } from "@/integrations/lovable/index";
 
-
 type AuthValue = {
   user: User | null;
   session: Session | null;
   ready: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, fullName: string) => Promise<{ needsConfirmation: boolean }>;
+  signUp: (
+    email: string,
+    password: string,
+    fullName: string,
+  ) => Promise<{ needsConfirmation: boolean }>;
   signInWithGoogle: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -39,7 +42,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     return () => sub.subscription.unsubscribe();
   }, []);
-
 
   const value = useMemo<AuthValue>(
     () => ({

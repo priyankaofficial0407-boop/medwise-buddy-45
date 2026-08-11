@@ -35,5 +35,8 @@ export function sanitizeSearchTerm(value: string, maxLength = 80): string {
 }
 
 export function sanitizePhone(value: string): string {
-  return value.replace(/[^\d+\-\s()]/g, "").trim().slice(0, 20);
+  return value
+    .replace(/[^\d+\-\s()]/g, "")
+    .trim()
+    .slice(0, 20);
 }

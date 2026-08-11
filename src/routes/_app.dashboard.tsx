@@ -1,15 +1,6 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  PiggyBank,
-  MapPin,
-  Pill,
-  Scale,
-  ArrowUpRight,
-  Sparkles,
-  Clock,
-  Check,
-} from "lucide-react";
+import { PiggyBank, MapPin, Pill, Scale, ArrowUpRight, Sparkles, Clock, Check } from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -40,9 +31,15 @@ export const Route = createFileRoute("/_app/dashboard")({
   head: () => ({
     meta: [
       { title: "Dashboard — MedWise AI" },
-      { name: "description", content: "Track your medicine savings, spending trends, reminders and AI recommendations." },
+      {
+        name: "description",
+        content: "Track your medicine savings, spending trends, reminders and AI recommendations.",
+      },
       { property: "og:title", content: "Dashboard — MedWise AI" },
-      { property: "og:description", content: "Your personal medicine savings and reminder command centre." },
+      {
+        property: "og:description",
+        content: "Your personal medicine savings and reminder command centre.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -121,7 +118,9 @@ function Dashboard() {
         description="Here's how your medicine spending is trending."
         action={
           <Button asChild className="rounded-xl bg-brand-gradient">
-            <Link to="/search" search={{ q: undefined }}>New search</Link>
+            <Link to="/search" search={{ q: undefined }}>
+              New search
+            </Link>
           </Button>
         }
       />
@@ -133,7 +132,9 @@ function Dashboard() {
           {cards.map((s) => (
             <div key={s.label} className="card-surface p-5 transition-shadow hover:shadow-lift">
               <div className="flex items-start justify-between gap-3">
-                <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${toneClass[s.tone]}`}>
+                <span
+                  className={`grid size-10 shrink-0 place-items-center rounded-xl ${toneClass[s.tone]}`}
+                >
                   <s.icon className="size-5" />
                 </span>
                 <ArrowUpRight className="size-4 text-muted-foreground" />
@@ -151,11 +152,17 @@ function Dashboard() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <h2 className="text-lg font-bold">Spending Overview</h2>
-              <p className="text-xs text-muted-foreground">Market price vs cheapest option for your tracked medicines</p>
+              <p className="text-xs text-muted-foreground">
+                Market price vs cheapest option for your tracked medicines
+              </p>
             </div>
             <div className="flex items-center gap-4 text-xs font-medium">
-              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-chart-1" /> Spent</span>
-              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-chart-2" /> Saved</span>
+              <span className="flex items-center gap-1.5">
+                <span className="size-2.5 rounded-full bg-chart-1" /> Spent
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="size-2.5 rounded-full bg-chart-2" /> Saved
+              </span>
             </div>
           </div>
 
@@ -185,8 +192,19 @@ function Dashboard() {
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="4 4" stroke="var(--border)" vertical={false} />
-                  <XAxis dataKey="month" stroke="var(--muted-foreground)" fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis stroke="var(--muted-foreground)" fontSize={12} tickLine={false} axisLine={false} />
+                  <XAxis
+                    dataKey="month"
+                    stroke="var(--muted-foreground)"
+                    fontSize={12}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <YAxis
+                    stroke="var(--muted-foreground)"
+                    fontSize={12}
+                    tickLine={false}
+                    axisLine={false}
+                  />
                   <Tooltip
                     contentStyle={{
                       borderRadius: 14,
@@ -195,10 +213,25 @@ function Dashboard() {
                       color: "var(--card-foreground)",
                       fontSize: 12,
                     }}
-                    formatter={(v: number, n: string) => [inr(v), n === "spent" ? "Spent" : "Saved"]}
+                    formatter={(v: number, n: string) => [
+                      inr(v),
+                      n === "spent" ? "Spent" : "Saved",
+                    ]}
                   />
-                  <Area type="monotone" dataKey="spent" stroke="var(--chart-1)" strokeWidth={2.5} fill="url(#spent)" />
-                  <Area type="monotone" dataKey="saved" stroke="var(--chart-2)" strokeWidth={2.5} fill="url(#saved)" />
+                  <Area
+                    type="monotone"
+                    dataKey="spent"
+                    stroke="var(--chart-1)"
+                    strokeWidth={2.5}
+                    fill="url(#spent)"
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="saved"
+                    stroke="var(--chart-2)"
+                    strokeWidth={2.5}
+                    fill="url(#saved)"
+                  />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -212,8 +245,8 @@ function Dashboard() {
                 <Sparkles className="mr-1.5 size-3.5" /> AI Recommendation
               </Badge>
               <p className="mt-3 text-sm leading-relaxed">
-                Many branded medicines have a generic twin with the identical salt composition at a fraction of
-                the price. Check your tracked medicines for cheaper equivalents.
+                Many branded medicines have a generic twin with the identical salt composition at a
+                fraction of the price. Check your tracked medicines for cheaper equivalents.
               </p>
             </div>
             <div className="p-4">
@@ -226,7 +259,9 @@ function Dashboard() {
           <section className="card-surface p-5">
             <div className="flex items-center gap-2">
               <Clock className="size-4 text-warning" />
-              <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">Next dose due</h2>
+              <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
+                Next dose due
+              </h2>
             </div>
             {nextDose ? (
               <>
@@ -234,7 +269,8 @@ function Dashboard() {
                   {nextDose.medicines?.name ?? "Medicine"} · {nextDose.dose ?? "1 dose"}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  Today at {nextDose.time_of_day?.slice(0, 5) ?? "—"} · {nextDose.frequency ?? "as prescribed"}
+                  Today at {nextDose.time_of_day?.slice(0, 5) ?? "—"} ·{" "}
+                  {nextDose.frequency ?? "as prescribed"}
                 </p>
                 <Button
                   className="mt-4 w-full rounded-xl"
@@ -271,7 +307,13 @@ function Dashboard() {
       <section className="card-surface p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold">Recent Searches</h2>
-          <Link to="/search" search={{ q: undefined }} className="text-sm font-semibold text-primary hover:underline">View All</Link>
+          <Link
+            to="/search"
+            search={{ q: undefined }}
+            className="text-sm font-semibold text-primary hover:underline"
+          >
+            View All
+          </Link>
         </div>
         {historyLoading ? (
           <ListSkeleton rows={4} className="mt-4" />
@@ -285,21 +327,27 @@ function Dashboard() {
             className="mt-4"
           />
         ) : (
-        <ul className="mt-4 divide-y divide-border">
-          {
-            history.map((r) => (
-              <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3">
+          <ul className="mt-4 divide-y divide-border">
+            {history.map((r) => (
+              <li
+                key={r.id}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3"
+              >
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{r.medicines?.name ?? "Medicine"}</p>
                   <p className="text-xs text-muted-foreground">
-                    {new Date(r.searched_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                    {new Date(r.searched_at).toLocaleString("en-IN", {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    })}
                   </p>
                 </div>
-                <Badge variant="secondary" className="shrink-0 rounded-full">Compared</Badge>
+                <Badge variant="secondary" className="shrink-0 rounded-full">
+                  Compared
+                </Badge>
               </li>
-            ))
-          }
-        </ul>
+            ))}
+          </ul>
         )}
       </section>
     </div>

@@ -34,7 +34,6 @@ function AppLayout() {
     if (ready && !user) navigate({ to: "/auth" });
   }, [ready, user, navigate]);
 
-
   if (!ready || !user) {
     return (
       <div className="grid min-h-screen place-items-center bg-background">
@@ -65,7 +64,8 @@ function AppLayout() {
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure you want to log out?</AlertDialogTitle>
             <AlertDialogDescription>
-              You'll need to sign in again to access your savings, reminders and prescription history.
+              You'll need to sign in again to access your savings, reminders and prescription
+              history.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

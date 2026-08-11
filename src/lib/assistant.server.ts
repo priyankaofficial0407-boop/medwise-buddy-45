@@ -154,12 +154,16 @@ async function callGateway(messages: ChatMessage[], apiKey: string) {
   });
   if (!res.ok) throw new Error(`AI gateway ${res.status}: ${await res.text()}`);
   return (await res.json()) as {
-    choices: { message: { content: string | null; tool_calls?: { id: string; function: { name: string; arguments: string } }[] } }[];
+    choices: {
+      message: {
+        content: string | null;
+        tool_calls?: { id: string; function: { name: string; arguments: string } }[];
+      };
+    }[];
   };
 }
 
-export const RATE_LIMIT_MESSAGE =
-  "You've reached your chat limit for now, try again in a bit.";
+export const RATE_LIMIT_MESSAGE = "You've reached your chat limit for now, try again in a bit.";
 
 /** Max assistant messages per user per hour. */
 const CHAT_LIMIT = 20;
@@ -216,7 +220,6 @@ export async function runAssistant(
 
   let conversationId = input.conversationId;
 
-
   if (!conversationId) {
     const title = input.message.split(/\s+/).slice(0, 6).join(" ").slice(0, 60) || "New chat";
     const { data, error } = await supabase
@@ -254,7 +257,11 @@ export async function runAssistant(
     let choice = completion.choices[0]?.message;
 
     for (let round = 0; round < 3 && choice?.tool_calls?.length; round += 1) {
-      messages.push({ role: "assistant", content: choice.content ?? "", tool_calls: choice.tool_calls });
+      messages.push({
+        role: "assistant",
+        content: choice.content ?? "",
+        tool_calls: choice.tool_calls,
+      });
       for (const call of choice.tool_calls) {
         let args: Record<string, unknown> = {};
         try {

@@ -50,11 +50,11 @@ export default function PharmacyMap({ center, pharmacies, activeId, onSelect, us
       theme === "dark"
         ? {
             url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-            attribution: '&copy; OpenStreetMap &copy; CARTO',
+            attribution: "&copy; OpenStreetMap &copy; CARTO",
           }
         : {
             url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-            attribution: '&copy; OpenStreetMap &copy; CARTO',
+            attribution: "&copy; OpenStreetMap &copy; CARTO",
           },
     [theme],
   );
@@ -94,15 +94,23 @@ export default function PharmacyMap({ center, pharmacies, activeId, onSelect, us
               <p className="text-sm font-bold text-foreground">{p.name}</p>
               <p className="text-xs text-muted-foreground">{p.address}</p>
               <div className="flex flex-wrap items-center gap-3 text-xs">
-                <span className="font-semibold tabular-nums text-foreground">{p.distance.toFixed(1)} km</span>
+                <span className="font-semibold tabular-nums text-foreground">
+                  {p.distance.toFixed(1)} km
+                </span>
                 <span className="flex items-center gap-1 text-muted-foreground">
                   <Star className="size-3.5 fill-warning text-warning" /> {p.rating}
                 </span>
               </div>
-              <p className={`flex items-center gap-1 text-xs font-semibold ${p.open ? "text-success" : "text-destructive"}`}>
+              <p
+                className={`flex items-center gap-1 text-xs font-semibold ${p.open ? "text-success" : "text-destructive"}`}
+              >
                 <Clock className="size-3.5" /> {p.hours}
               </p>
-              <Button asChild size="sm" className="mt-1 h-8 w-full rounded-lg bg-brand-gradient text-xs">
+              <Button
+                asChild
+                size="sm"
+                className="mt-1 h-8 w-full rounded-lg bg-brand-gradient text-xs"
+              >
                 <a
                   href={`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`}
                   target="_blank"

@@ -15,9 +15,16 @@ export const Route = createFileRoute("/_app/settings")({
   head: () => ({
     meta: [
       { title: "Settings — MedWise AI" },
-      { name: "description", content: "Control appearance, notifications, privacy and data preferences for your MedWise AI account." },
+      {
+        name: "description",
+        content:
+          "Control appearance, notifications, privacy and data preferences for your MedWise AI account.",
+      },
       { property: "og:title", content: "Settings — MedWise AI" },
-      { property: "og:description", content: "Manage theme, notifications, privacy and account data." },
+      {
+        property: "og:description",
+        content: "Manage theme, notifications, privacy and account data.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -26,30 +33,57 @@ export const Route = createFileRoute("/_app/settings")({
 });
 
 const TOGGLES = [
-  { id: "price", label: "Price drop alerts", desc: "Notify me when a tracked medicine gets cheaper." },
+  {
+    id: "price",
+    label: "Price drop alerts",
+    desc: "Notify me when a tracked medicine gets cheaper.",
+  },
   { id: "dose", label: "Dose reminders", desc: "Push notifications at scheduled dose times." },
-  { id: "generic", label: "Generic suggestions", desc: "Suggest cheaper generic alternatives automatically." },
+  {
+    id: "generic",
+    label: "Generic suggestions",
+    desc: "Suggest cheaper generic alternatives automatically.",
+  },
   { id: "email", label: "Email summaries", desc: "Weekly savings and spending summary by email." },
 ];
 
 const THEME_OPTIONS: { value: Theme; label: string; icon: typeof Sun; desc: string }[] = [
   { value: "light", label: "Light", icon: Sun, desc: "Bright surfaces, best in daylight." },
-  { value: "dark", label: "Dark", icon: Moon, desc: "Slate surfaces, easier on the eyes at night." },
+  {
+    value: "dark",
+    label: "Dark",
+    icon: Moon,
+    desc: "Slate surfaces, easier on the eyes at night.",
+  },
 ];
 
 function SettingsPage() {
-  const [state, setState] = useState<Record<string, boolean>>({ price: true, dose: true, generic: true, email: false });
+  const [state, setState] = useState<Record<string, boolean>>({
+    price: true,
+    dose: true,
+    generic: true,
+    email: false,
+  });
   const { theme, setTheme } = useTheme();
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader title="Settings" description="Appearance, notifications, privacy and account data." />
+      <PageHeader
+        title="Settings"
+        description="Appearance, notifications, privacy and account data."
+      />
 
       <Tabs defaultValue="preferences">
         <TabsList className="rounded-xl">
-          <TabsTrigger value="preferences" className="rounded-lg">Preferences</TabsTrigger>
-          <TabsTrigger value="notifications" className="rounded-lg">Notifications</TabsTrigger>
-          <TabsTrigger value="privacy" className="rounded-lg">Privacy & data</TabsTrigger>
+          <TabsTrigger value="preferences" className="rounded-lg">
+            Preferences
+          </TabsTrigger>
+          <TabsTrigger value="notifications" className="rounded-lg">
+            Notifications
+          </TabsTrigger>
+          <TabsTrigger value="privacy" className="rounded-lg">
+            Privacy & data
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="preferences" className="mt-4">
@@ -71,7 +105,9 @@ function SettingsPage() {
                     theme === opt.value ? "border-primary bg-accent" : "border-border bg-card"
                   }`}
                 >
-                  <opt.icon className={`size-5 ${theme === opt.value ? "text-primary" : "text-muted-foreground"}`} />
+                  <opt.icon
+                    className={`size-5 ${theme === opt.value ? "text-primary" : "text-muted-foreground"}`}
+                  />
                   <p className="mt-2 font-bold">{opt.label} mode</p>
                   <p className="text-xs text-muted-foreground">{opt.desc}</p>
                 </button>
@@ -82,8 +118,12 @@ function SettingsPage() {
 
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
               <div className="min-w-0">
-                <Label htmlFor="dark-switch" className="font-semibold">Dark mode</Label>
-                <p className="text-xs text-muted-foreground">Quick toggle — same as the sun/moon icon in the top bar.</p>
+                <Label htmlFor="dark-switch" className="font-semibold">
+                  Dark mode
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Quick toggle — same as the sun/moon icon in the top bar.
+                </p>
               </div>
               <Switch
                 id="dark-switch"
@@ -93,7 +133,8 @@ function SettingsPage() {
             </div>
 
             <p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
-              <Monitor className="size-3.5" /> New devices follow your system preference until you pick a theme.
+              <Monitor className="size-3.5" /> New devices follow your system preference until you
+              pick a theme.
             </p>
           </section>
         </TabsContent>
@@ -105,7 +146,9 @@ function SettingsPage() {
               {TOGGLES.map((t) => (
                 <div key={t.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
                   <div className="min-w-0">
-                    <Label htmlFor={t.id} className="font-semibold">{t.label}</Label>
+                    <Label htmlFor={t.id} className="font-semibold">
+                      {t.label}
+                    </Label>
                     <p className="text-xs text-muted-foreground">{t.desc}</p>
                   </div>
                   <Switch
@@ -130,13 +173,25 @@ function SettingsPage() {
             </p>
             <Separator className="my-4" />
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" className="rounded-xl" onClick={() => toast.success("Your data export is on its way.")}>
+              <Button
+                variant="outline"
+                className="rounded-xl"
+                onClick={() => toast.success("Your data export is on its way.")}
+              >
                 Export my data
               </Button>
-              <Button variant="outline" className="rounded-xl" onClick={() => toast.success("Search history cleared.")}>
+              <Button
+                variant="outline"
+                className="rounded-xl"
+                onClick={() => toast.success("Search history cleared.")}
+              >
                 Clear search history
               </Button>
-              <Button variant="destructive" className="rounded-xl" onClick={() => toast.error("Account deletion requires email confirmation.")}>
+              <Button
+                variant="destructive"
+                className="rounded-xl"
+                onClick={() => toast.error("Account deletion requires email confirmation.")}
+              >
                 Delete account
               </Button>
             </div>

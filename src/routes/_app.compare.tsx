@@ -31,9 +31,16 @@ export const Route = createFileRoute("/_app/compare")({
   head: () => ({
     meta: [
       { title: "Price Comparison — MedWise AI" },
-      { name: "description", content: "Compare medicine prices, delivery times, ratings and total cost across Apollo, NetMeds, PharmEasy and 1mg." },
+      {
+        name: "description",
+        content:
+          "Compare medicine prices, delivery times, ratings and total cost across Apollo, NetMeds, PharmEasy and 1mg.",
+      },
       { property: "og:title", content: "Price Comparison — MedWise AI" },
-      { property: "og:description", content: "Side-by-side pharmacy pricing with the lowest total cost highlighted." },
+      {
+        property: "og:description",
+        content: "Side-by-side pharmacy pricing with the lowest total cost highlighted.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -64,10 +71,17 @@ function ComparePage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <PageHeader title="Price Comparison" description="See live pharmacy pricing side-by-side to find the best deal." />
+      <PageHeader
+        title="Price Comparison"
+        description="See live pharmacy pricing side-by-side to find the best deal."
+      />
 
       <div className="card-surface grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <Select value={activeId ?? ""} onValueChange={setId} disabled={medicinesLoading || medicines.length === 0}>
+        <Select
+          value={activeId ?? ""}
+          onValueChange={setId}
+          disabled={medicinesLoading || medicines.length === 0}
+        >
           <SelectTrigger className="h-12 rounded-xl">
             <SelectValue placeholder="Select a medicine" />
           </SelectTrigger>
@@ -88,7 +102,9 @@ function ComparePage() {
         <div className="border-b border-border p-5">
           <h2 className="text-lg font-bold">{medicine?.name ?? "Select a medicine"}</h2>
           <p className="text-xs text-muted-foreground">
-            {medicine ? `${medicine.composition ?? ""} · ${medicine.form ?? ""}` : "Pick a medicine above to compare prices."}
+            {medicine
+              ? `${medicine.composition ?? ""} · ${medicine.form ?? ""}`
+              : "Pick a medicine above to compare prices."}
           </p>
         </div>
 
@@ -125,18 +141,31 @@ function ComparePage() {
                   const price = Number(r.price);
                   const isLowest = price === lowest;
                   return (
-                    <TableRow key={r.id} className={isLowest ? "bg-success-soft/50 hover:bg-success-soft/60" : ""}>
+                    <TableRow
+                      key={r.id}
+                      className={isLowest ? "bg-success-soft/50 hover:bg-success-soft/60" : ""}
+                    >
                       <TableCell className="font-semibold">
                         <span className="flex flex-wrap items-center gap-2">
                           {r.pharmacies?.name ?? "Pharmacy"}
-                          {isLowest && <Badge className="rounded-full bg-success text-success-foreground">Lowest</Badge>}
+                          {isLowest && (
+                            <Badge className="rounded-full bg-success text-success-foreground">
+                              Lowest
+                            </Badge>
+                          )}
                         </span>
                       </TableCell>
-                      <TableCell className={`text-right font-bold tabular-nums ${isLowest ? "text-success" : ""}`}>
+                      <TableCell
+                        className={`text-right font-bold tabular-nums ${isLowest ? "text-success" : ""}`}
+                      >
                         {inr(price)}
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{r.delivery_time ?? "—"}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{r.stock_status ?? "—"}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {r.delivery_time ?? "—"}
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {r.stock_status ?? "—"}
+                      </TableCell>
                       <TableCell className="text-right">
                         <PharmacyLinkButton
                           url={r.external_url}

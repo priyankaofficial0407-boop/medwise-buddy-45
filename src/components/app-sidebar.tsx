@@ -70,8 +70,12 @@ export function AppSidebar({ onLogout }: { onLogout: () => void }) {
           </span>
           {!collapsed && (
             <span className="min-w-0">
-              <span className="block truncate text-base font-extrabold tracking-tight">MedWise AI</span>
-              <span className="block truncate text-[11px] text-muted-foreground">Price intelligence</span>
+              <span className="block truncate text-base font-extrabold tracking-tight">
+                MedWise AI
+              </span>
+              <span className="block truncate text-[11px] text-muted-foreground">
+                Price intelligence
+              </span>
             </span>
           )}
         </Link>
@@ -96,7 +100,11 @@ export function AppSidebar({ onLogout }: { onLogout: () => void }) {
       <SidebarFooter className="border-t border-sidebar-border">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton onClick={onLogout} tooltip="Logout" className="text-destructive hover:text-destructive">
+            <SidebarMenuButton
+              onClick={onLogout}
+              tooltip="Logout"
+              className="text-destructive hover:text-destructive"
+            >
               <LogOut className="size-4 shrink-0" />
               <span className="truncate">Logout</span>
             </SidebarMenuButton>

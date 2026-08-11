@@ -17,8 +17,6 @@ import { Toaster } from "../components/ui/sonner";
 import { initErrorTracking } from "../lib/observability";
 import { initAnalytics } from "../lib/analytics";
 
-
-
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -154,18 +152,15 @@ function RootComponent() {
     initAnalytics();
   }, []);
 
-
-
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-      <AuthProvider>
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
-        <AppToaster />
-      </AuthProvider>
+        <AuthProvider>
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+          <AppToaster />
+        </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );
-
 }
