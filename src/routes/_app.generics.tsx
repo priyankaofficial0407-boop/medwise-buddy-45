@@ -170,7 +170,7 @@ function GenericRow({
       <TableCell className="text-right">
         {savings != null ? (
           <Badge className="rounded-full bg-success text-success-foreground">
-            <TrendingDown className="mr-1 size-3" /> {savings}%
+            <TrendingDown className="mr-1 size-3" aria-hidden="true" /> {savings}%
           </Badge>
         ) : price != null ? (
           <span className="text-sm font-bold tabular-nums">{inr(price)}</span>
@@ -178,6 +178,24 @@ function GenericRow({
           <span className="text-xs text-muted-foreground">No price data</span>
         )}
       </TableCell>
+      <TableCell className="text-right">
+        <Button
+          asChild
+          size="sm"
+          variant="outline"
+          className="cursor-pointer rounded-xl transition-transform hover:scale-[1.02] hover:border-primary hover:text-primary"
+        >
+          <Link
+            to="/search"
+            search={{ q: generic.name }}
+            aria-label={`See prices for ${generic.name}`}
+            onClick={() => track("generic_alternative_clicked", { medicine: generic.name })}
+          >
+            See prices
+          </Link>
+        </Button>
+      </TableCell>
+
     </TableRow>
   );
 }
