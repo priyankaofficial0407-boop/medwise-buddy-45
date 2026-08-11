@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Pill, TrendingDown, AlertCircle, PackageSearch } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TableSkeleton } from "@/components/skeletons";
 import { EmptyState } from "@/components/empty-state";
+import { track } from "@/lib/analytics";
 import {
   Select,
   SelectContent,
@@ -132,6 +133,7 @@ function GenericsPage() {
                   <TableHead>Medicine</TableHead>
                   <TableHead>Composition</TableHead>
                   <TableHead className="text-right">Savings</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
