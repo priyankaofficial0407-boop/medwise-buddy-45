@@ -53,7 +53,11 @@ export function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: nu
   return (
     <div className="space-y-2">
       {Array.from({ length: rows }).map((_, r) => (
-        <div key={r} className="grid gap-3 rounded-xl border border-border p-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))` }}>
+        <div
+          key={r}
+          className="grid gap-3 rounded-xl border border-border p-3"
+          style={{ gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))` }}
+        >
           {Array.from({ length: cols }).map((_, c) => (
             <Shimmer key={c} className="h-4" />
           ))}

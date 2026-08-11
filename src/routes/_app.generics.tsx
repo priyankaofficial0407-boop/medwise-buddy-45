@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Pill, TrendingDown, AlertCircle, PackageSearch } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TableSkeleton } from "@/components/skeletons";
 import { EmptyState } from "@/components/empty-state";
+import { track } from "@/lib/analytics";
 import {
   Select,
   SelectContent,
@@ -29,9 +30,16 @@ export const Route = createFileRoute("/_app/generics")({
   head: () => ({
     meta: [
       { title: "Generic Alternatives — MedWise AI" },
-      { name: "description", content: "Find CDSCO-approved generic medicines with the same salt composition and save up to 70%." },
+      {
+        name: "description",
+        content:
+          "Find CDSCO-approved generic medicines with the same salt composition and save up to 70%.",
+      },
       { property: "og:title", content: "Generic Alternatives — MedWise AI" },
-      { property: "og:description", content: "AI-matched generics ranked by savings and composition match score." },
+      {
+        property: "og:description",
+        content: "AI-matched generics ranked by savings and composition match score.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -66,13 +74,19 @@ function GenericsPage() {
       />
 
       <div className="card-surface p-4">
-        <Select value={activeId ?? ""} onValueChange={setId} disabled={medicinesLoading || medicines.length === 0}>
+        <Select
+          value={activeId ?? ""}
+          onValueChange={setId}
+          disabled={medicinesLoading || medicines.length === 0}
+        >
           <SelectTrigger className="h-12 rounded-xl">
             <SelectValue placeholder="Select a branded medicine" />
           </SelectTrigger>
           <SelectContent className="rounded-xl">
             {medicines.map((m) => (
-              <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>
+              <SelectItem key={m.id} value={m.id}>
+                {m.name}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -80,7 +94,9 @@ function GenericsPage() {
 
       {medicine && (
         <section className="card-surface p-5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Original Medicine</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Original Medicine
+          </p>
           <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
             <div className="flex min-w-0 items-center gap-3">
               <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-primary">
@@ -88,11 +104,15 @@ function GenericsPage() {
               </span>
               <span className="min-w-0">
                 <span className="block truncate text-lg font-bold">{medicine.name}</span>
-                <span className="block truncate text-xs text-muted-foreground">{medicine.composition}</span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  {medicine.composition}
+                </span>
               </span>
             </div>
             {originalPrice != null && (
-              <span className="shrink-0 text-xl font-extrabold tabular-nums">{inr(originalPrice)}</span>
+              <span className="shrink-0 text-xl font-extrabold tabular-nums">
+                {inr(originalPrice)}
+              </span>
             )}
           </div>
         </section>
@@ -114,7 +134,10 @@ function GenericsPage() {
           </div>
         ) : !medicine ? (
           <div className="p-10">
-            <EmptyState icon={PackageSearch} title="Select a medicine to see generic alternatives" />
+            <EmptyState
+              icon={PackageSearch}
+              title="Select a medicine to see generic alternatives"
+            />
           </div>
         ) : alternatives.length === 0 ? (
           <div className="p-10">
@@ -132,11 +155,17 @@ function GenericsPage() {
                   <TableHead>Medicine</TableHead>
                   <TableHead>Composition</TableHead>
                   <TableHead className="text-right">Savings</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {alternatives.map((g, i) => (
-                  <GenericRow key={g.id} generic={g} originalPrice={originalPrice} highlight={i === 0} />
+                  <GenericRow
+                    key={g.id}
+                    generic={g}
+                    originalPrice={originalPrice}
+                    highlight={i === 0}
+                  />
                 ))}
               </TableBody>
             </Table>
@@ -158,7 +187,10 @@ function GenericRow({
 }) {
   const { data: prices = [] } = useQuery(latestPricesQuery(generic.id));
   const price = prices.length ? Math.min(...prices.map((p) => Number(p.price))) : null;
-  const savings = price != null && originalPrice ? Math.round(((originalPrice - price) / originalPrice) * 100) : null;
+  const savings =
+    price != null && originalPrice
+      ? Math.round(((originalPrice - price) / originalPrice) * 100)
+      : null;
 
   return (
     <TableRow className={highlight ? "bg-success-soft/40" : ""}>
@@ -166,17 +198,36 @@ function GenericRow({
         <span className="block font-semibold">{generic.name}</span>
         <span className="block text-xs text-muted-foreground">{generic.manufacturer ?? "—"}</span>
       </TableCell>
-      <TableCell className="max-w-56 text-xs text-muted-foreground">{generic.composition}</TableCell>
+      <TableCell className="max-w-56 text-xs text-muted-foreground">
+        {generic.composition}
+      </TableCell>
       <TableCell className="text-right">
         {savings != null ? (
           <Badge className="rounded-full bg-success text-success-foreground">
-            <TrendingDown className="mr-1 size-3" /> {savings}%
+            <TrendingDown className="mr-1 size-3" aria-hidden="true" /> {savings}%
           </Badge>
         ) : price != null ? (
           <span className="text-sm font-bold tabular-nums">{inr(price)}</span>
         ) : (
           <span className="text-xs text-muted-foreground">No price data</span>
         )}
+      </TableCell>
+      <TableCell className="text-right">
+        <Button
+          asChild
+          size="sm"
+          variant="outline"
+          className="cursor-pointer rounded-xl transition-transform hover:scale-[1.02] hover:border-primary hover:text-primary"
+        >
+          <Link
+            to="/search"
+            search={{ q: generic.name }}
+            aria-label={`See prices for ${generic.name}`}
+            onClick={() => track("generic_alternative_clicked", { medicine: generic.name })}
+          >
+            See prices
+          </Link>
+        </Button>
       </TableCell>
     </TableRow>
   );

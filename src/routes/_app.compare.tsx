@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Scale, AlertTriangle, AlertCircle, PackageX } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TableSkeleton } from "@/components/skeletons";
 import { EmptyState } from "@/components/empty-state";
+import { PharmacyLinkButton } from "@/components/pharmacy-link-button";
 import {
   Select,
   SelectContent,
@@ -24,14 +25,22 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { allMedicinesQuery, latestPricesQuery, inr } from "@/lib/api";
+import { track } from "@/lib/analytics";
 
 export const Route = createFileRoute("/_app/compare")({
   head: () => ({
     meta: [
       { title: "Price Comparison — MedWise AI" },
-      { name: "description", content: "Compare medicine prices, delivery times, ratings and total cost across Apollo, NetMeds, PharmEasy and 1mg." },
+      {
+        name: "description",
+        content:
+          "Compare medicine prices, delivery times, ratings and total cost across Apollo, NetMeds, PharmEasy and 1mg.",
+      },
       { property: "og:title", content: "Price Comparison — MedWise AI" },
-      { property: "og:description", content: "Side-by-side pharmacy pricing with the lowest total cost highlighted." },
+      {
+        property: "og:description",
+        content: "Side-by-side pharmacy pricing with the lowest total cost highlighted.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -53,15 +62,26 @@ function ComparePage() {
     refetch,
   } = useQuery(latestPricesQuery(activeId));
 
+  useEffect(() => {
+    if (medicine) track("price_comparison_viewed", { medicine: medicine.name });
+  }, [medicine]);
+
   const rows = [...prices].sort((a, b) => Number(a.price) - Number(b.price));
   const lowest = rows[0] ? Number(rows[0].price) : 0;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <PageHeader title="Price Comparison" description="See live pharmacy pricing side-by-side to find the best deal." />
+      <PageHeader
+        title="Price Comparison"
+        description="See live pharmacy pricing side-by-side to find the best deal."
+      />
 
       <div className="card-surface grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <Select value={activeId ?? ""} onValueChange={setId} disabled={medicinesLoading || medicines.length === 0}>
+        <Select
+          value={activeId ?? ""}
+          onValueChange={setId}
+          disabled={medicinesLoading || medicines.length === 0}
+        >
           <SelectTrigger className="h-12 rounded-xl">
             <SelectValue placeholder="Select a medicine" />
           </SelectTrigger>
@@ -74,7 +94,7 @@ function ComparePage() {
           </SelectContent>
         </Select>
         <Button className="h-12 rounded-xl bg-brand-gradient px-6" disabled>
-          <Scale className="size-4" /> Comparing
+          <Scale className="size-4" aria-hidden="true" /> Comparing
         </Button>
       </div>
 
@@ -82,7 +102,9 @@ function ComparePage() {
         <div className="border-b border-border p-5">
           <h2 className="text-lg font-bold">{medicine?.name ?? "Select a medicine"}</h2>
           <p className="text-xs text-muted-foreground">
-            {medicine ? `${medicine.composition ?? ""} · ${medicine.form ?? ""}` : "Pick a medicine above to compare prices."}
+            {medicine
+              ? `${medicine.composition ?? ""} · ${medicine.form ?? ""}`
+              : "Pick a medicine above to compare prices."}
           </p>
         </div>
 
@@ -111,6 +133,7 @@ function ComparePage() {
                   <TableHead className="text-right">Price</TableHead>
                   <TableHead>Delivery</TableHead>
                   <TableHead>Stock</TableHead>
+                  <TableHead className="text-right">Buy</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -118,18 +141,41 @@ function ComparePage() {
                   const price = Number(r.price);
                   const isLowest = price === lowest;
                   return (
-                    <TableRow key={r.id} className={isLowest ? "bg-success-soft/50 hover:bg-success-soft/60" : ""}>
+                    <TableRow
+                      key={r.id}
+                      className={isLowest ? "bg-success-soft/50 hover:bg-success-soft/60" : ""}
+                    >
                       <TableCell className="font-semibold">
                         <span className="flex flex-wrap items-center gap-2">
                           {r.pharmacies?.name ?? "Pharmacy"}
-                          {isLowest && <Badge className="rounded-full bg-success text-success-foreground">Lowest</Badge>}
+                          {isLowest && (
+                            <Badge className="rounded-full bg-success text-success-foreground">
+                              Lowest
+                            </Badge>
+                          )}
                         </span>
                       </TableCell>
-                      <TableCell className={`text-right font-bold tabular-nums ${isLowest ? "text-success" : ""}`}>
+                      <TableCell
+                        className={`text-right font-bold tabular-nums ${isLowest ? "text-success" : ""}`}
+                      >
                         {inr(price)}
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{r.delivery_time ?? "—"}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{r.stock_status ?? "—"}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {r.delivery_time ?? "—"}
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {r.stock_status ?? "—"}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <PharmacyLinkButton
+                          url={r.external_url}
+                          pharmacyName={r.pharmacies?.name ?? "Pharmacy"}
+                          medicineName={medicine.name}
+                          outOfStock={(r.stock_status ?? "").toLowerCase().includes("out")}
+                          label="Buy Now"
+                          className="inline-flex"
+                        />
+                      </TableCell>
                     </TableRow>
                   );
                 })}

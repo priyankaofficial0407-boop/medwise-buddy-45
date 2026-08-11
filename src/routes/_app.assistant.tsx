@@ -2,7 +2,16 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Send, Plus, Trash2, Bot, User as UserIcon, Info, MessageSquare, AlertCircle } from "lucide-react";
+import {
+  Send,
+  Plus,
+  Trash2,
+  Bot,
+  User as UserIcon,
+  Info,
+  MessageSquare,
+  AlertCircle,
+} from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/empty-state";
@@ -13,6 +22,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { notify, notifyError } from "@/lib/notify";
+import { sanitizeMultiline } from "@/lib/sanitize";
+import { track } from "@/lib/analytics";
 import { sendAssistantMessage } from "@/lib/assistant.functions";
 import { QUICK_REPLIES } from "@/lib/mock-data";
 
@@ -20,9 +31,16 @@ export const Route = createFileRoute("/_app/assistant")({
   head: () => ({
     meta: [
       { title: "AI Health Assistant — MedWise AI" },
-      { name: "description", content: "Ask the MedWise AI assistant about medicine prices, cheaper generics and price alerts." },
+      {
+        name: "description",
+        content:
+          "Ask the MedWise AI assistant about medicine prices, cheaper generics and price alerts.",
+      },
       { property: "og:title", content: "AI Health Assistant — MedWise AI" },
-      { property: "og:description", content: "Conversational medicine price guidance, available 24/7." },
+      {
+        property: "og:description",
+        content: "Conversational medicine price guidance, available 24/7.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -93,6 +111,9 @@ function AssistantPage() {
   const mutation = useMutation({
     mutationFn: (message: string) => send({ data: { conversationId, message } }),
     onSuccess: (res) => {
+      if (res.rateLimited) {
+        notify.info(res.reply);
+      }
       setConversationId(res.conversationId);
       setMessages((m) => [
         ...m,
@@ -105,14 +126,16 @@ function AssistantPage() {
       ]);
       void queryClient.invalidateQueries({ queryKey: ["chat-conversations"] });
     },
-    onError: (error) => notifyError(error, "The assistant is unavailable right now. Please try again."),
+    onError: (error) =>
+      notifyError(error, "The assistant is unavailable right now. Please try again."),
   });
 
   const submit = (text: string) => {
-    const value = text.trim();
+    const value = sanitizeMultiline(text, 2000);
     if (!value || mutation.isPending) return;
     setMessages((m) => [...m, { id: `u-${Date.now()}`, role: "user", text: value }]);
     setInput("");
+    track("chatbot_message_sent", { length: value.length });
     mutation.mutate(value);
   };
 
@@ -135,7 +158,10 @@ function AssistantPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      <PageHeader title="AI Assistant" description="Medicine price questions answered instantly — not a replacement for your doctor." />
+      <PageHeader
+        title="AI Assistant"
+        description="Medicine price questions answered instantly — not a replacement for your doctor."
+      />
 
       <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
         <aside className="card-surface hidden flex-col p-4 lg:flex">
@@ -149,7 +175,12 @@ function AssistantPage() {
               <div className="rounded-xl border border-border p-4 text-center">
                 <AlertCircle className="mx-auto size-5 text-destructive" />
                 <p className="mt-2 text-xs text-muted-foreground">Couldn't load your chats.</p>
-                <Button size="sm" variant="outline" className="mt-3 rounded-xl" onClick={() => void conversations.refetch()}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mt-3 rounded-xl"
+                  onClick={() => void conversations.refetch()}
+                >
                   Retry
                 </Button>
               </div>
@@ -172,7 +203,9 @@ function AssistantPage() {
                         conversationId === c.id ? "bg-accent text-primary" : "hover:bg-secondary"
                       }`}
                     >
-                      <span className="block truncate text-sm font-medium">{c.title ?? "Untitled chat"}</span>
+                      <span className="block truncate text-sm font-medium">
+                        {c.title ?? "Untitled chat"}
+                      </span>
                       <span className="block text-[11px] text-muted-foreground">
                         {new Date(c.created_at).toLocaleDateString()}
                       </span>
@@ -202,7 +235,12 @@ function AssistantPage() {
                 <span className="block text-[11px] text-success">Online</span>
               </span>
             </div>
-            <Button variant="ghost" size="sm" className="shrink-0 rounded-xl text-destructive hover:text-destructive" onClick={startNewChat}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="shrink-0 rounded-xl text-destructive hover:text-destructive"
+              onClick={startNewChat}
+            >
               <Trash2 className="size-4" /> Clear Chat
             </Button>
           </div>
@@ -219,7 +257,9 @@ function AssistantPage() {
                   <div className="max-w-[80%] space-y-2">
                     <p
                       className={`whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-                        m.role === "user" ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"
+                        m.role === "user"
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-secondary text-secondary-foreground"
                       }`}
                     >
                       {m.text}
@@ -227,10 +267,15 @@ function AssistantPage() {
                     {m.prices?.length ? (
                       <ul className="space-y-1.5 rounded-2xl border border-border p-3">
                         {m.prices.map((p) => (
-                          <li key={p.pharmacy_name} className="flex items-center justify-between gap-3 text-xs">
+                          <li
+                            key={p.pharmacy_name}
+                            className="flex items-center justify-between gap-3 text-xs"
+                          >
                             <span className="truncate font-medium">{p.pharmacy_name}</span>
                             <span className="flex items-center gap-2">
-                              <span className="text-muted-foreground">{p.stock_status.replace("_", " ")}</span>
+                              <span className="text-muted-foreground">
+                                {p.stock_status.replace("_", " ")}
+                              </span>
                               <span className="font-bold text-primary">{inr(p.price)}</span>
                             </span>
                           </li>
@@ -253,7 +298,11 @@ function AssistantPage() {
                   </span>
                   <span className="flex items-center gap-1 rounded-2xl bg-secondary px-4 py-3">
                     {[0, 150, 300].map((d) => (
-                      <span key={d} className="size-1.5 animate-bounce rounded-full bg-muted-foreground" style={{ animationDelay: `${d}ms` }} />
+                      <span
+                        key={d}
+                        className="size-1.5 animate-bounce rounded-full bg-muted-foreground"
+                        style={{ animationDelay: `${d}ms` }}
+                      />
                     ))}
                   </span>
                 </div>
@@ -282,8 +331,20 @@ function AssistantPage() {
                 submit(input);
               }}
             >
-              <Input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask about a medicine…" className="h-11 rounded-xl" />
-              <Button type="submit" size="icon" disabled={mutation.isPending} className="size-11 shrink-0 rounded-xl bg-brand-gradient">
+              <Input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                aria-label="Message the MedWise assistant"
+                placeholder="Ask about a medicine…"
+                className="h-11 rounded-xl"
+              />
+              <Button
+                type="submit"
+                size="icon"
+                aria-label="Send message"
+                disabled={mutation.isPending}
+                className="size-11 shrink-0 rounded-xl bg-brand-gradient"
+              >
                 <Send className="size-4" />
               </Button>
             </form>

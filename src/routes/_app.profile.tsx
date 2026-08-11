@@ -15,6 +15,7 @@ import { FormSkeleton, ListSkeleton } from "@/components/skeletons";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { notify, notifyError } from "@/lib/notify";
+import { sanitizeText, sanitizePhone } from "@/lib/sanitize";
 import {
   dashboardQuery,
   inr,
@@ -27,7 +28,10 @@ export const Route = createFileRoute("/_app/profile")({
   head: () => ({
     meta: [
       { title: "My Profile — MedWise AI" },
-      { name: "description", content: "Manage your MedWise profile, saved medicines, search history and total savings." },
+      {
+        name: "description",
+        content: "Manage your MedWise profile, saved medicines, search history and total savings.",
+      },
       { property: "og:title", content: "My Profile — MedWise AI" },
       { property: "og:description", content: "Your medicines, history and savings in one place." },
       { property: "og:type", content: "website" },
@@ -41,7 +45,9 @@ function ProfilePage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { data: profile, isLoading } = useQuery(profileQuery(user?.id));
-  const { data: tracked = [], isLoading: trackedLoading } = useQuery(trackedMedicinesQuery(user?.id));
+  const { data: tracked = [], isLoading: trackedLoading } = useQuery(
+    trackedMedicinesQuery(user?.id),
+  );
   const { data: history = [], isLoading: historyLoading } = useQuery(searchHistoryQuery(user?.id));
   const { data: stats } = useQuery(dashboardQuery(user?.id));
 
@@ -64,7 +70,7 @@ function ProfilePage() {
     setSaving(true);
     const { error } = await supabase
       .from("profiles")
-      .update({ full_name: name, phone })
+      .update({ full_name: sanitizeText(name, 100), phone: sanitizePhone(phone) })
       .eq("id", user.id);
     setSaving(false);
     if (error) {
@@ -106,26 +112,49 @@ function ProfilePage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="p-name">Full name</Label>
-              <Input id="p-name" value={name} onChange={(e) => setName(e.target.value)} className="rounded-xl" />
+              <Input
+                id="p-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="rounded-xl"
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="p-email">Email</Label>
-              <Input id="p-email" type="email" value={email} readOnly disabled className="rounded-xl" />
+              <Input
+                id="p-email"
+                type="email"
+                value={email}
+                readOnly
+                disabled
+                className="rounded-xl"
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="p-phone">Phone</Label>
-              <Input id="p-phone" value={phone} onChange={(e) => setPhone(e.target.value)} className="rounded-xl" />
+              <Input
+                id="p-phone"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="rounded-xl"
+              />
             </div>
           </div>
         )}
-        <Button type="submit" disabled={saving || isLoading} className="rounded-xl bg-brand-gradient">
+        <Button
+          type="submit"
+          disabled={saving || isLoading}
+          className="rounded-xl bg-brand-gradient"
+        >
           {saving ? "Saving…" : "Save changes"}
         </Button>
       </form>
 
       <div className="grid gap-6 md:grid-cols-2">
         <section className="card-surface p-6">
-          <h3 className="flex items-center gap-2 text-lg font-bold"><Pill className="size-4 text-primary" /> Saved medicines</h3>
+          <h3 className="flex items-center gap-2 text-lg font-bold">
+            <Pill className="size-4 text-primary" /> Saved medicines
+          </h3>
           <div className="mt-4">
             {trackedLoading ? (
               <ListSkeleton rows={3} />
@@ -134,9 +163,14 @@ function ProfilePage() {
             ) : (
               <ul className="space-y-2">
                 {tracked.map((t) => (
-                  <li key={t.id} className="flex items-center justify-between rounded-xl border border-border px-3 py-2.5 text-sm font-medium">
+                  <li
+                    key={t.id}
+                    className="flex items-center justify-between rounded-xl border border-border px-3 py-2.5 text-sm font-medium"
+                  >
                     <span className="truncate">{t.medicines?.name ?? "Medicine"}</span>
-                    <Badge variant="secondary" className="shrink-0 rounded-full">Tracked</Badge>
+                    <Badge variant="secondary" className="shrink-0 rounded-full">
+                      Tracked
+                    </Badge>
                   </li>
                 ))}
               </ul>
@@ -145,7 +179,9 @@ function ProfilePage() {
         </section>
 
         <section className="card-surface p-6">
-          <h3 className="flex items-center gap-2 text-lg font-bold"><SearchIcon className="size-4 text-primary" /> Recent searches</h3>
+          <h3 className="flex items-center gap-2 text-lg font-bold">
+            <SearchIcon className="size-4 text-primary" /> Recent searches
+          </h3>
           <div className="mt-4">
             {historyLoading ? (
               <ListSkeleton rows={3} />
@@ -154,7 +190,10 @@ function ProfilePage() {
             ) : (
               <ul className="space-y-2">
                 {history.map((h) => (
-                  <li key={h.id} className="rounded-xl border border-border px-3 py-2.5 text-sm font-medium">
+                  <li
+                    key={h.id}
+                    className="rounded-xl border border-border px-3 py-2.5 text-sm font-medium"
+                  >
                     <span className="truncate">{h.medicines?.name ?? "Medicine"}</span>
                   </li>
                 ))}
