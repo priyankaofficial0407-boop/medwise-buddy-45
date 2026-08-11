@@ -64,6 +64,7 @@ export function TopBar({ onLogout }: { onLogout: () => void }) {
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          aria-label="Search medicines, salts or pharmacies"
           placeholder="Search medicines, salts or pharmacies…"
           className="h-10 rounded-xl border-border bg-secondary/60 pl-9"
         />

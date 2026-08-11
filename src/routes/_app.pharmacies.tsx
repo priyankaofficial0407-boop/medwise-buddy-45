@@ -129,6 +129,7 @@ function PharmaciesPage() {
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            aria-label="Enter area, city or pincode"
             placeholder="Enter area, city or pincode"
             className="h-12 rounded-xl pl-9"
           />

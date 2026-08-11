@@ -191,6 +191,7 @@ function Landing() {
                 <Input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
+                  aria-label="Search for a medicine"
                   placeholder="Search e.g. Dolo 650, Paracetamol 650mg…"
                   className="h-12 border-0 pl-9 shadow-none focus-visible:ring-0"
                 />

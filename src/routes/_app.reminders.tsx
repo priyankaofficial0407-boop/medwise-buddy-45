@@ -217,6 +217,7 @@ function RemindersPage() {
                 <Button
                   size="icon"
                   variant="ghost"
+                  aria-label={`Delete reminder for ${r.medicines?.name ?? "medicine"}`}
                   className="rounded-xl text-muted-foreground hover:text-destructive"
                   onClick={() => remove(r.id, r.medicines?.name ?? "Medicine")}
                 >
