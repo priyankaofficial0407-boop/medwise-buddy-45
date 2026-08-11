@@ -19,13 +19,15 @@ export function sanitizeText(value: string, maxLength = 200): string {
 
 /** Multi-line sanitiser (chat messages, notes) — keeps newlines. */
 export function sanitizeMultiline(value: string, maxLength = 2000): string {
-  return value
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
-    .replace(/[<>]/g, "")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim()
-    .slice(0, maxLength);
+  return (
+    value
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+      .replace(/[<>]/g, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim()
+      .slice(0, maxLength)
+  );
 }
 
 /**
