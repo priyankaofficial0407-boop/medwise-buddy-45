@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Scale, AlertTriangle, AlertCircle, PackageX } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
@@ -25,6 +25,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { allMedicinesQuery, latestPricesQuery, inr } from "@/lib/api";
+import { track } from "@/lib/analytics";
 
 export const Route = createFileRoute("/_app/compare")({
   head: () => ({
@@ -53,6 +54,10 @@ function ComparePage() {
     isError: pricesError,
     refetch,
   } = useQuery(latestPricesQuery(activeId));
+
+  useEffect(() => {
+    if (medicine) track("price_comparison_viewed", { medicine: medicine.name });
+  }, [medicine]);
 
   const rows = [...prices].sort((a, b) => Number(a.price) - Number(b.price));
   const lowest = rows[0] ? Number(rows[0].price) : 0;
